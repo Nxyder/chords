@@ -200,7 +200,7 @@
 
     .fret-numbers {
       display: grid;
-      grid-template-columns: 44px 58px repeat(12, 1fr);
+      grid-template-columns: 44px 62px repeat(12, 1fr);
       gap: 4px;
       margin-bottom: 6px;
       font-size: 0.75rem;
@@ -220,7 +220,7 @@
 
     .string-row {
       display: grid;
-      grid-template-columns: 44px 58px repeat(12, 1fr);
+      grid-template-columns: 44px 62px repeat(12, 1fr);
       gap: 4px;
       align-items: center;
       height: 50px;
@@ -230,7 +230,7 @@
     .string-row::after {
       content: "";
       position: absolute;
-      left: 102px;
+      left: 106px;
       right: 0;
       top: 50%;
       transform: translateY(-50%);
@@ -680,10 +680,11 @@
       return { pc, preferFlats: acc === "b" || acc === "♭" };
     }
 
+    // frets: per snaar (0..3) => null = open (0), -1 = muted (X), 1..12 = fret
     const state = {
       mode: "reverse",
       tuningKey: "highG",
-      frets: [0, 0, 0, 3],
+      frets: [null, null, null, 3],
       forwardRoot: 0,
       forwardSuffix: "",
       forwardBass: null,
@@ -719,7 +720,7 @@
       strumOrder.forEach((sIdx) => {
         const f = fretArray[sIdx];
         if (f === -1) return;
-        const fretOffset = f === null ? 0 : f;
+        const fretOffset = (typeof f === "number" && f > 0) ? f : 0;
         const midi = tuning.strings[sIdx].midi + fretOffset;
         const freq = midiToFreq(midi);
         const startTime = now + step * 0.045;
@@ -765,7 +766,7 @@
       for (let s = 0; s < 4; s++) {
         const f = fretArray[s];
         if (f === -1) continue;
-        const offset = f === null ? 0 : f;
+        const offset = (typeof f === "number" && f > 0) ? f : 0;
         const midi = tuning.strings[s].midi + offset;
         const pc = ((midi % 12) + 12) % 12;
         notes.push({ stringIndex: s, fret: offset, midi, pc });
@@ -776,7 +777,7 @@
     function recognizeChord(fretArray) {
       const notes = getActiveNotes(fretArray);
       if (notes.length === 0) {
-        return { primary: null, alternatives: [], near: [], notes: [] };
+        return { primary: null, alternatives: [], near: [], notes: [], bassPc: null };
       }
 
       const uniquePcs = Array.from(new Set(notes.map(n => n.pc)));
@@ -839,7 +840,7 @@
 
       const tuning = TUNINGS[state.tuningKey];
       const perStringOptions = tuning.strings.map(st => {
-        const opts = [{ fret: -1, pc: null, midi: null }];
+        const opts = [{ fret: -1, rawFret: -1, pc: null, midi: null }];
         for (let f = 0; f <= 12; f++) {
           const midi = st.midi + f;
           const pc = ((midi % 12) + 12) % 12;
@@ -1024,12 +1025,13 @@
       for (let s = 0; s < 4; s++) {
         const f = state.frets[s];
         const muteCell = fretboardEl.querySelector(`.mute-cell[data-s="${s}"]`);
-        if (f === null) {
+        if (f === null || f === 0) {
           const pc = ((tuning.strings[s].midi % 12) + 12) % 12;
           muteCell.textContent = `O (${noteName(pc)})`;
           muteCell.style.color = "#79c0ff";
           muteCell.style.borderColor = "rgba(88, 166, 255, 0.45)";
           muteCell.style.background = "rgba(88, 166, 255, 0.12)";
+          muteCell.classList.remove("muted");
         } else if (f === -1) {
           muteCell.textContent = "X";
           muteCell.style = "";
@@ -1037,6 +1039,7 @@
         } else {
           muteCell.textContent = "O";
           muteCell.style = "";
+          muteCell.classList.remove("muted");
         }
       }
 
@@ -1124,7 +1127,7 @@
       state.voicingIndex = 0;
 
       if (state.voicings.length > 0) {
-        applyVoicing(0);
+        applyVoicing(0, false);
       } else {
         state.frets = [-1, -1, -1, -1];
         renderFretboard();
@@ -1132,21 +1135,28 @@
       renderVoicingCards();
     }
 
-    function applyVoicing(idx) {
+    function applyVoicing(idx, shouldPlay = true) {
       if (!state.voicings.length) return;
       state.voicingIndex = ((idx % state.voicings.length) + state.voicings.length) % state.voicings.length;
       const v = state.voicings[state.voicingIndex];
+      if (!v || !Array.isArray(v.frets)) return;
       state.frets = [...v.frets];
       renderFretboard();
       renderVoicingCards();
       voicingCounter.textContent = `${state.voicingIndex + 1} / ${state.voicings.length}`;
+      if (shouldPlay) {
+        playFrets(state.frets);
+      }
     }
 
     function formatMiniTab(rawFrets) {
       const labels = TUNINGS[state.tuningKey].strings.map(s => s.label);
       return labels.map((lbl, idx) => {
-        const f = rawFrets[idx];
-        const sym = f === -1 ? "X" : String(f);
+        const f = Array.isArray(rawFrets) ? rawFrets[idx] : undefined;
+        let sym = "0";
+        if (f === -1) sym = "X";
+        else if (f === null || f === undefined || f === 0) sym = "0";
+        else sym = String(f);
         return `${lbl.padEnd(2, " ")} | ${sym}`;
       }).join("\n");
     }
@@ -1163,7 +1173,11 @@
 
       voicingGrid.innerHTML = state.voicings.map((v, idx) => {
         const active = idx === state.voicingIndex ? "selected" : "";
-        const posLabel = v.maxFret === 0 ? "Open greep" : `Frets ${v.minFret || 1}–${v.maxFret}`;
+        const minF = typeof v.minFret === "number" ? v.minFret : 0;
+        const maxF = typeof v.maxFret === "number" ? v.maxFret : 0;
+        const span = typeof v.span === "number" ? v.span : 0;
+        const activeCount = typeof v.activeCount === "number" ? v.activeCount : 4;
+        const posLabel = maxF === 0 ? "Open greep" : `Frets ${minF || 1}–${maxF}`;
         return `
           <div class="mini-card ${active}" data-vidx="${idx}">
             <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:700;">
@@ -1171,7 +1185,7 @@
               <span style="color:var(--accent)">${posLabel}</span>
             </div>
             <div class="mini-tab">${formatMiniTab(v.rawFrets)}</div>
-            <div class="mini-meta">${v.activeCount} snaren · span ${v.span}</div>
+            <div class="mini-meta">${activeCount} snaren · span ${span}</div>
           </div>
         `;
       }).join("");
@@ -1220,7 +1234,7 @@
       forwardPanel.classList.remove("hidden");
       reversePanel.classList.add("hidden");
       reversePresets.classList.add("hidden");
-      modeHint.innerHTML = `Kies of typ een akkoord hieronder — de grepen verschijnen direct op de hals.`;
+      modeHint.innerHTML = `Kies of typ een akkoord hieronder — tik op een greepkaartje om hem op de hals te tonen en te beluisteren.`;
       updateForwardVoicings();
     });
 
@@ -1293,18 +1307,17 @@
     });
 
     document.getElementById("prevVoicingBtn").addEventListener("click", () => {
-      applyVoicing(state.voicingIndex - 1);
+      applyVoicing(state.voicingIndex - 1, true);
     });
 
     document.getElementById("nextVoicingBtn").addEventListener("click", () => {
-      applyVoicing(state.voicingIndex + 1);
+      applyVoicing(state.voicingIndex + 1, true);
     });
 
     voicingGrid.addEventListener("click", (e) => {
       const card = e.target.closest("[data-vidx]");
       if (!card) return;
-      applyVoicing(Number(card.dataset.vidx));
-      playFrets(state.frets);
+      applyVoicing(Number(card.dataset.vidx), true);
     });
 
     initForwardControls();
