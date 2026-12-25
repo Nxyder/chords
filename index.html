@@ -2,689 +2,961 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ukelele (GCEA) Akkoord Tool</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050607" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Ukelele Tool</title>
   <style>
     :root {
-      --bg: #0d1117;
-      --panel: #161b22;
-      --panel-2: #1f2630;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #58a6ff;
-      --accent-soft: rgba(88, 166, 255, 0.16);
-      --green: #3fb950;
-      --green-soft: rgba(63, 185, 80, 0.16);
-      --finger: #2f81f7;
-      --root-finger: #238636;
+      --bg: #050607;
+      --surface: #0c0e11;
+      --surface-2: #13161a;
+      --surface-3: #1b1f24;
+      --surface-4: #232830;
+      --border: #1a1e23;
+      --border-2: #262b32;
+      --border-3: #343a43;
+      --text: #eef1f5;
+      --text-2: #b6bdc8;
+      --text-3: #7c8594;
+      --text-4: #4f5661;
+      --blue: #4c8dff;
+      --blue-2: #6aa1ff;
+      --blue-bg: rgba(76, 141, 255, 0.12);
+      --blue-border: rgba(76, 141, 255, 0.35);
+      --red: #ef5f5f;
+      --red-bg: rgba(239, 95, 95, 0.12);
+      --red-border: rgba(239, 95, 95, 0.35);
       --radius: 14px;
+      --radius-sm: 10px;
+      --radius-lg: 20px;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+      --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body { height: 100%; }
 
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: var(--font);
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
-      padding: 14px 12px 48px;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overscroll-behavior: none;
+      user-select: none;
     }
 
+    button { font-family: inherit; }
+
+    /* Lucide icon helper */
+    .icon {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex: none;
+    }
+    .icon-sm { width: 14px; height: 14px; }
+
+    /* App shell */
     .app {
-      max-width: 980px;
+      max-width: 520px;
       margin: 0 auto;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
     }
 
-    header {
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(5, 6, 7, 0.9);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
       gap: 10px;
-      margin-bottom: 14px;
+      min-width: 0;
     }
-
-    h1 {
-      margin: 0;
-      font-size: 1.3rem;
-      letter-spacing: -0.01em;
-    }
-
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-
-    .mode-switch {
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      flex: none;
+      border-radius: 9px;
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      background: var(--panel);
-      padding: 6px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      margin-bottom: 14px;
+      place-items: center;
+      color: var(--blue-2);
     }
-
-    .mode-btn {
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
+    .brand-text { min-width: 0; }
+    .brand-text h1 {
+      margin: 0;
+      font-size: 15px;
       font-weight: 600;
-      font-size: 0.92rem;
-      padding: 10px 12px;
-      border-radius: 10px;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-text p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--text-3);
+      font-weight: 400;
+      line-height: 1.3;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      flex: none;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-2);
+      color: var(--text-2);
+      display: grid;
+      place-items: center;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.06s var(--ease);
+    }
+    .icon-btn:hover { background: var(--surface-3); border-color: var(--border-3); }
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* Content */
+    .content {
+      flex: 1;
+      padding: 14px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
-    .mode-btn.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: rgba(88, 166, 255, 0.45);
+    /* Segmented control */
+    .segmented {
+      display: flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .segmented button {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-3);
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s var(--ease), color 0.15s var(--ease);
+    }
+    .segmented button:active { transform: scale(0.98); }
+    .segmented button.active {
+      background: var(--surface-3);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
     }
 
+    /* Cards */
     .card {
-      background: var(--panel);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 14px;
-      margin-bottom: 14px;
+    }
+    .card-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin: 0 0 10px;
     }
 
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .control-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    label.small {
-      font-size: 0.8rem;
-      color: var(--muted);
-      display: block;
-      margin-bottom: 4px;
-    }
-
-    select, input[type="text"] {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 0.92rem;
-      outline: none;
-    }
-
-    select:focus, input[type="text"]:focus {
-      border-color: var(--accent);
-    }
-
-    button {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 13px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
-    }
-
-    button:hover {
-      border-color: #484f58;
-      background: #262f3b;
-    }
-
-    button:active {
-      transform: scale(0.98);
-    }
-
-    button.green {
-      background: var(--green-soft);
-      color: #7ee787;
-      border-color: rgba(63, 185, 80, 0.45);
-    }
-
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .preset-chip {
-      padding: 6px 10px;
-      font-size: 0.8rem;
-      border-radius: 999px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      cursor: pointer;
-    }
-
-    .preset-chip:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .fretboard-wrap {
+    /* Fretboard */
+    .fretboard-scroll {
       overflow-x: auto;
-      padding-bottom: 6px;
+      overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      margin: 0 -14px;
+      padding: 0 14px;
     }
+    .fretboard-scroll::-webkit-scrollbar { display: none; }
 
     .fretboard {
-      min-width: 700px;
-      background: linear-gradient(180deg, #221912 0%, #19120d 100%);
-      border: 1px solid #3c2d21;
-      border-radius: 12px;
-      padding: 10px 12px 14px;
-      user-select: none;
+      min-width: 620px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+      padding: 12px 12px 14px;
     }
 
     .fret-numbers {
       display: grid;
-      grid-template-columns: 44px 62px repeat(12, 1fr);
-      gap: 4px;
-      margin-bottom: 6px;
-      font-size: 0.75rem;
-      color: var(--muted);
+      grid-template-columns: 42px 64px repeat(12, 1fr);
+      gap: 2px;
+      margin-bottom: 5px;
+      font-size: 10px;
+      color: var(--text-4);
       text-align: center;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
     }
-
-    .fret-marker-dot {
+    .fret-numbers .hdr {
+      color: var(--text-4);
+      text-transform: uppercase;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+    }
+    .fret-marker {
       display: inline-block;
-      width: 6px;
-      height: 6px;
+      width: 3px;
+      height: 3px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.35);
-      margin-left: 3px;
+      background: var(--text-4);
+      margin-left: 2px;
       vertical-align: middle;
     }
 
     .string-row {
       display: grid;
-      grid-template-columns: 44px 62px repeat(12, 1fr);
-      gap: 4px;
+      grid-template-columns: 42px 64px repeat(12, 1fr);
+      gap: 2px;
       align-items: center;
-      height: 50px;
+      height: 48px;
       position: relative;
     }
-
     .string-row::after {
       content: "";
       position: absolute;
-      left: 106px;
+      left: 108px;
       right: 0;
       top: 50%;
       transform: translateY(-50%);
-      background: linear-gradient(90deg, #c9d1d9, #8b949e);
+      background: var(--text-4);
       pointer-events: none;
       z-index: 1;
+      border-radius: 1px;
     }
-
-    .string-row[data-s="0"]::after { height: 1.5px; }
-    .string-row[data-s="1"]::after { height: 2px; }
-    .string-row[data-s="2"]::after { height: 2.5px; }
-    .string-row[data-s="3"]::after { height: 3px; }
+    .string-row[data-s="0"]::after { height: 1px; opacity: 0.55; }
+    .string-row[data-s="1"]::after { height: 1.5px; opacity: 0.65; }
+    .string-row[data-s="2"]::after { height: 2px; opacity: 0.75; }
+    .string-row[data-s="3"]::after { height: 2.5px; opacity: 0.85; }
 
     .string-label {
-      font-weight: 700;
-      font-size: 0.86rem;
+      font-weight: 600;
+      font-size: 12px;
       text-align: center;
-      color: #f0f6fc;
+      color: var(--text);
       z-index: 2;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
     }
-
     .string-label small {
       display: block;
-      font-size: 0.68rem;
-      color: var(--muted);
+      font-size: 9px;
+      color: var(--text-3);
       font-weight: 500;
+      letter-spacing: 0.04em;
+      margin-top: 1px;
     }
 
     .mute-cell {
-      height: 42px;
+      height: 36px;
       border-radius: 8px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: var(--muted);
-      font-weight: 700;
-      font-size: 0.8rem;
+      background: var(--surface-3);
+      border: 1px solid var(--border-2);
+      color: var(--text-3);
+      font-weight: 600;
+      font-size: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       z-index: 2;
+      transition: all 0.15s var(--ease);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
     }
-
+    .mute-cell:active { transform: scale(0.94); }
     .mute-cell.muted {
-      background: rgba(248, 81, 73, 0.18);
-      border-color: rgba(248, 81, 73, 0.5);
-      color: #ff7b72;
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red);
+    }
+    .mute-cell.open {
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+      color: var(--blue-2);
     }
 
     .fret-cell {
-      height: 44px;
-      border-right: 2.5px solid #8b7355;
+      height: 40px;
+      border-right: 2px solid var(--border-2);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       position: relative;
       z-index: 2;
+      transition: background 0.12s var(--ease);
+      border-radius: 4px;
     }
-
-    .fret-cell:first-of-type {
-      border-left: 4px solid #e6edf3;
-    }
+    .fret-cell:active { background: rgba(255, 255, 255, 0.05); }
+    .fret-cell:first-of-type { border-left: 3px solid var(--text-3); }
 
     .note-pill {
-      width: 34px;
-      height: 34px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      background: var(--finger);
+      background: var(--blue);
       color: #fff;
-      font-weight: 700;
-      font-size: 0.78rem;
+      font-weight: 600;
+      font-size: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-      border: 2px solid rgba(255, 255, 255, 0.75);
       z-index: 3;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
     }
-
     .note-pill.root-note {
-      background: var(--root-finger);
+      background: var(--text);
+      color: var(--bg);
     }
 
-    .result-header {
+    /* Actions */
+    .actions {
       display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
+      gap: 8px;
+      margin-top: 12px;
     }
-
-    .chord-title {
-      font-size: 1.65rem;
-      font-weight: 800;
+    .actions button {
+      flex: 1;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-2);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.06s var(--ease);
+    }
+    .actions button:active { transform: scale(0.97); }
+    .actions button.primary {
+      background: var(--blue);
       color: #fff;
-      margin: 0;
+      border-color: var(--blue);
     }
+    .actions button.primary:active { background: #3d7ae6; }
 
-    .alt-chords {
-      color: var(--accent);
-      font-size: 0.9rem;
+    /* Result */
+    .result-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .result-main { min-width: 0; }
+    .chord-title {
+      font-size: 34px;
       font-weight: 600;
+      color: var(--text);
+      margin: 0;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+    .alt-chords {
+      color: var(--text-3);
+      font-size: 13px;
+      font-weight: 400;
+      margin-top: 4px;
     }
 
     .chips-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
+      gap: 6px;
+      margin-top: 12px;
     }
-
     .info-chip {
-      background: var(--panel-2);
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 0.82rem;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 12px;
+      color: var(--text-2);
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
     }
-
-    .info-chip strong {
-      color: var(--accent);
-    }
+    .info-chip strong { color: var(--text); font-weight: 600; }
+    .info-chip .dim { color: var(--text-4); }
 
     .near-matches {
       margin-top: 12px;
-      padding-top: 10px;
+      padding-top: 12px;
       border-top: 1px solid var(--border);
-      font-size: 0.84rem;
-      color: var(--muted);
+      font-size: 12px;
+      color: var(--text-3);
     }
+    .near-matches strong { color: var(--text-2); font-weight: 500; }
 
-    .lookup-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
+    /* Forward: main chord name input */
+    .chord-input-wrap {
       margin-bottom: 12px;
     }
+    .chord-input {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-2);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 22px;
+      font-family: var(--font);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      outline: none;
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+      cursor: text;
+      font-variant-numeric: tabular-nums;
+      user-select: text;
+    }
+    .chord-input::placeholder {
+      color: var(--text-4);
+      font-weight: 500;
+    }
+    .chord-input:focus {
+      border-color: var(--blue-border);
+      box-shadow: 0 0 0 3px var(--blue-bg);
+    }
 
-    .voicing-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+    /* Sub-options row */
+    .sub-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
       margin-bottom: 10px;
     }
-
-    .voicing-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-      gap: 10px;
-      margin-top: 12px;
+    .sub-field label {
+      display: block;
+      font-size: 9px;
+      font-weight: 500;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+    .sub-field select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-2);
+      border-radius: 9px;
+      padding: 9px 26px 9px 10px;
+      font-size: 13px;
+      font-family: var(--font);
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237c8594' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+    }
+    .sub-field select:focus {
+      border-color: var(--blue-border);
+      box-shadow: 0 0 0 3px var(--blue-bg);
     }
 
-    .mini-card {
-      background: var(--panel-2);
+    .quick-picks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .quick-pick {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      cursor: pointer;
+      font-family: var(--mono);
+      font-weight: 500;
+      transition: all 0.15s var(--ease);
+    }
+    .quick-pick:active {
+      border-color: var(--blue-border);
+      color: var(--blue-2);
+      background: var(--blue-bg);
+    }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 14px -14px;
+    }
+
+    .forward-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 2px;
+    }
+    .forward-chord {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .forward-formula {
+      font-size: 12px;
+      color: var(--text-3);
+      margin: 0 0 10px;
+    }
+
+    /* Voicing list */
+    .voicing-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .voicing-item {
+      background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.08s ease;
+      transition: border-color 0.15s var(--ease), background 0.15s var(--ease), transform 0.06s var(--ease);
     }
-
-    .mini-card:hover {
-      border-color: var(--accent);
+    .voicing-item:active { transform: scale(0.99); }
+    .voicing-item.selected {
+      border-color: var(--blue-border);
+      background: var(--blue-bg);
     }
-
-    .mini-card.selected {
-      border-color: var(--green);
-      background: rgba(63, 185, 80, 0.08);
+    .voicing-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
-
-    .mini-tab {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.85rem;
-      line-height: 1.35;
+    .voicing-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--surface-3);
+      color: var(--text-2);
+      font-size: 11px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      flex: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .voicing-item.selected .voicing-num {
+      background: var(--blue);
+      color: #fff;
+    }
+    .voicing-meta { min-width: 0; }
+    .voicing-pos {
+      font-size: 13px;
+      font-weight: 500;
       color: var(--text);
-      margin-top: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .voicing-sub {
+      font-size: 11px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+    .voicing-tab {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-2);
+      text-align: right;
       white-space: pre;
+      line-height: 1.45;
+      flex: none;
     }
 
-    .mini-meta {
-      font-size: 0.75rem;
-      color: var(--muted);
-      margin-top: 6px;
+    /* Bottom sheet */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s var(--ease);
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-top: 1px solid var(--border-2);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      padding: 8px 16px calc(16px + var(--safe-bottom));
+      transform: translateY(100%);
+      transition: transform 0.3s var(--ease);
+      max-height: 85vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .sheet.open { transform: translateY(0); }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: var(--border-3);
+      border-radius: 2px;
+      margin: 0 auto 14px;
+    }
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 0 14px;
+      text-align: center;
+    }
+    .sheet-field { margin-bottom: 12px; }
+    .sheet-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-3);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .sheet-field select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-2);
+      border-radius: 10px;
+      padding: 12px 36px 12px 14px;
+      font-size: 15px;
+      font-family: var(--font);
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237c8594' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+    }
+    .sheet-field select:focus {
+      border-color: var(--blue-border);
+      box-shadow: 0 0 0 3px var(--blue-bg);
+    }
+    .sheet-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .sheet-actions button {
+      flex: 1;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-2);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s var(--ease), transform 0.06s var(--ease);
+    }
+    .sheet-actions button:active { transform: scale(0.97); }
+    .sheet-actions button.primary {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
     }
 
-    .hidden {
-      display: none !important;
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(20px + var(--safe-bottom));
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      padding: 0 16px;
     }
+    .toast {
+      background: var(--surface-4);
+      color: var(--text);
+      border: 1px solid var(--border-3);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+      max-width: 100%;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
 
-    .hint {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 6px;
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-3);
+      font-size: 13px;
+    }
+    .loading.error { color: var(--red); }
+    .spinner {
+      width: 22px;
+      height: 22px;
+      margin: 0 auto 14px;
+      border: 2px solid var(--border-2);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 380px) {
+      .sub-options { gap: 6px; }
+      .sub-field select { font-size: 12px; padding: 8px 22px 8px 8px; }
+      .chord-input { font-size: 19px; padding: 12px 14px; }
+      .chord-title { font-size: 30px; }
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <header>
-      <div>
-        <h1>Ukelele (GCEA) Akkoord Tool</h1>
-        <div class="subtitle">Van boven naar beneden: <strong>A</strong> (1e snaar) · <strong>E</strong> (2e) · <strong>C</strong> (3e) · <strong>G</strong> (4e)</div>
-      </div>
-      <div class="control-group">
-        <div>
-          <label class="small" for="tuningSelect">Stemming</label>
-          <select id="tuningSelect">
-            <option value="highG" selected>Standaard High-G (G4 C4 E4 A4)</option>
-            <option value="lowG">Low-G (G3 C4 E4 A4)</option>
-            <option value="halfDown">Halve toon omlaag (F#4 B3 D#4 G#4)</option>
-            <option value="baritone">Bariton (D3 G3 B3 E4)</option>
-          </select>
-        </div>
-      </div>
-    </header>
-
-    <div class="mode-switch" role="tablist">
-      <button id="tabReverse" class="mode-btn active" type="button">1. Vingers → Akkoord</button>
-      <button id="tabForward" class="mode-btn" type="button">2. Akkoord → Vingers</button>
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      Data laden…
     </div>
 
-    <div class="card">
-      <div class="toolbar">
-        <div class="control-group">
-          <button id="playBtn" class="green" type="button">▶ Speel akkoord</button>
-          <button id="clearBtn" type="button">Wis / Reset</button>
+    <div id="app-content" class="hidden">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <!-- lucide: audio-lines -->
+            <svg class="icon" viewBox="0 0 24 24">
+              <path d="M2 10v3"/>
+              <path d="M6 6v11"/>
+              <path d="M10 3v18"/>
+              <path d="M14 8v7"/>
+              <path d="M18 5v13"/>
+              <path d="M22 10v3"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>Ukelele Tool</h1>
+            <p>GCEA</p>
+          </div>
         </div>
-        <div id="modeHint" class="hint">Tik op een fret om een vinger te plaatsen, tik nogmaals om te verwijderen, of tik links op <strong>O/X</strong> om te dempen.</div>
-      </div>
+        <button class="icon-btn" id="tuningBtn" type="button" aria-label="Stemming">
+          <!-- lucide: sliders-horizontal -->
+          <svg class="icon" viewBox="0 0 24 24">
+            <line x1="21" x2="14" y1="4" y2="4"/>
+            <line x1="10" x2="3" y1="4" y2="4"/>
+            <line x1="21" x2="12" y1="12" y2="12"/>
+            <line x1="8" x2="3" y1="12" y2="12"/>
+            <line x1="21" x2="16" y1="20" y2="20"/>
+            <line x1="12" x2="3" y1="20" y2="20"/>
+            <line x1="14" x2="14" y1="2" y2="6"/>
+            <line x1="8" x2="8" y1="10" y2="14"/>
+            <line x1="16" x2="16" y1="18" y2="22"/>
+          </svg>
+        </button>
+      </header>
 
-      <div class="fretboard-wrap">
-        <div id="fretboard" class="fretboard"></div>
-      </div>
+      <div class="content">
+        <div class="segmented" role="tablist">
+          <button id="tabReverse" class="active" type="button">Vingers → Akkoord</button>
+          <button id="tabForward" type="button">Akkoord → Vingers</button>
+        </div>
 
-      <div id="reversePresets" class="presets">
-        <span class="hint" style="margin: 4px 4px 0 0;">Snelle voorbeelden:</span>
-        <button class="preset-chip" data-preset="0,0,0,3" type="button">C</button>
-        <button class="preset-chip" data-preset="2,3,2,0" type="button">G</button>
-        <button class="preset-chip" data-preset="0,0,0,2" type="button">Am</button>
-        <button class="preset-chip" data-preset="0,1,0,2" type="button">F</button>
-        <button class="preset-chip" data-preset="4,4,4,2" type="button">B7sus2</button>
-        <button class="preset-chip" data-preset="4,0,1,6" type="button">Aadd9/C#</button>
-        <button class="preset-chip" data-preset="2,3,2,3" type="button">G7</button>
-        <button class="preset-chip" data-preset="2,4,3,2" type="button">Cmaj7</button>
+        <!-- Fretboard -->
+        <div class="card">
+          <div class="fretboard-scroll">
+            <div id="fretboard" class="fretboard"></div>
+          </div>
+          <div class="actions">
+            <button id="playBtn" class="primary" type="button">
+              <!-- lucide: play -->
+              <svg class="icon icon-sm" viewBox="0 0 24 24">
+                <polygon points="6 3 20 12 6 21 6 3"/>
+              </svg>
+              Speel
+            </button>
+            <button id="clearBtn" type="button">
+              <!-- lucide: rotate-ccw -->
+              <svg class="icon icon-sm" viewBox="0 0 24 24">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+              </svg>
+              Wis
+            </button>
+          </div>
+        </div>
+
+        <!-- Reverse panel -->
+        <section id="reversePanel" class="card">
+          <div class="result-head">
+            <div class="result-main">
+              <div class="card-label">Herkend akkoord</div>
+              <h2 id="detectedChordName" class="chord-title">C</h2>
+            </div>
+          </div>
+          <div id="altChordNames" class="alt-chords"></div>
+          <div id="reverseDetails" class="chips-row"></div>
+          <div id="nearMatches" class="near-matches hidden"></div>
+        </section>
+
+        <!-- Forward panel -->
+        <section id="forwardPanel" class="card hidden">
+          <div class="card-label">Akkoord</div>
+
+          <!-- Main input: chord name -->
+          <div class="chord-input-wrap">
+            <input id="chordNameInput" class="chord-input" type="text"
+                   placeholder="Typ een akkoord..."
+                   autocomplete="off" autocapitalize="off" spellcheck="false" />
+          </div>
+
+          <!-- Sub-options: root / type / bass -->
+          <div class="sub-options">
+            <div class="sub-field">
+              <label for="rootSelect">Grondtoon</label>
+              <select id="rootSelect"></select>
+            </div>
+            <div class="sub-field">
+              <label for="qualitySelect">Type</label>
+              <select id="qualitySelect"></select>
+            </div>
+            <div class="sub-field">
+              <label for="bassSelect">Bastoon</label>
+              <select id="bassSelect"></select>
+            </div>
+          </div>
+
+          <div class="quick-picks" id="forwardQuickPicks"></div>
+
+          <hr class="divider" />
+
+          <div class="forward-head">
+            <h3 id="forwardChordName" class="forward-chord">C</h3>
+          </div>
+          <p id="targetChordFormula" class="forward-formula"></p>
+
+          <div id="forwardVoicingList" class="voicing-list"></div>
+        </section>
       </div>
     </div>
 
-    <section id="reversePanel" class="card">
-      <div class="result-header">
-        <div>
-          <div class="hint" style="margin:0 0 2px;">Herkend akkoord</div>
-          <h2 id="detectedChordName" class="chord-title">C</h2>
-        </div>
-        <div id="altChordNames" class="alt-chords"></div>
+    <!-- Tuning sheet -->
+    <div class="sheet-backdrop" id="tuningBackdrop"></div>
+    <div class="sheet" id="tuningSheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title">Stemming</h3>
+      <div class="sheet-field">
+        <label for="tuningSelect">Kies stemming</label>
+        <select id="tuningSelect"></select>
       </div>
-
-      <div id="reverseDetails" class="chips-row"></div>
-      <div id="nearMatches" class="near-matches hidden"></div>
-    </section>
-
-    <section id="forwardPanel" class="card hidden">
-      <div class="lookup-grid">
-        <div>
-          <label class="small" for="rootSelect">Grondtoon</label>
-          <select id="rootSelect"></select>
-        </div>
-        <div>
-          <label class="small" for="qualitySelect">Akkoordtype / Kwaliteit</label>
-          <select id="qualitySelect"></select>
-        </div>
-        <div>
-          <label class="small" for="bassSelect">Bastoon / Slash (optioneel)</label>
-          <select id="bassSelect"></select>
-        </div>
-        <div>
-          <label class="small" for="chordSearchInput">Of typ een akkoordnaam</label>
-          <input id="chordSearchInput" type="text" placeholder="Bijv. Aadd9/C#, B7sus2, F#m7b5..." />
-        </div>
+      <div class="sheet-actions">
+        <button type="button" id="tuningCloseBtn">Klaar</button>
       </div>
+    </div>
 
-      <div class="presets" id="forwardQuickPicks">
-        <button class="preset-chip" data-pick="A|add9|C#" type="button">Aadd9/C#</button>
-        <button class="preset-chip" data-pick="D|6|" type="button">D6</button>
-        <button class="preset-chip" data-pick="B|7sus2|" type="button">B7sus2</button>
-        <button class="preset-chip" data-pick="C|maj7|" type="button">Cmaj7</button>
-        <button class="preset-chip" data-pick="D|m9|" type="button">Dm9</button>
-        <button class="preset-chip" data-pick="G|7#9|" type="button">G7#9</button>
-        <button class="preset-chip" data-pick="F#|m7b5|" type="button">F#m7b5</button>
-        <button class="preset-chip" data-pick="E|dim7|" type="button">Edim7</button>
-      </div>
-
-      <hr style="border:0; border-top:1px solid var(--border); margin:14px 0;" />
-
-      <div class="voicing-bar">
-        <div>
-          <strong id="targetChordHeading" style="font-size:1.15rem;">C</strong>
-          <span id="targetChordFormula" class="hint" style="margin-left:8px;"></span>
-        </div>
-        <div class="control-group">
-          <button id="prevVoicingBtn" type="button">← Vorige greep</button>
-          <span id="voicingCounter" class="hint" style="margin:0 4px;">0 / 0</span>
-          <button id="nextVoicingBtn" type="button">Volgende greep →</button>
-        </div>
-      </div>
-
-      <div id="voicingGrid" class="voicing-grid"></div>
-    </section>
+    <!-- Toast -->
+    <div class="toast-container" id="toastContainer"></div>
   </div>
 
   <script>
-    const NOTE_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-    const NOTE_NAMES_FLAT  = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+    /* ============================================================
+       DATA SOURCE
+       ============================================================ */
+    const DATA_URL = "https://cdn.jsdelivr.net/gh/nxyder/chords/data.json";
 
-    const TUNINGS = {
-      highG: {
-        name: "High-G (G4 C4 E4 A4)",
-        strings: [
-          { label: "A", midi: 69 },
-          { label: "E", midi: 64 },
-          { label: "C", midi: 60 },
-          { label: "G", midi: 67 }
-        ]
-      },
-      lowG: {
-        name: "Low-G (G3 C4 E4 A4)",
-        strings: [
-          { label: "A", midi: 69 },
-          { label: "E", midi: 64 },
-          { label: "C", midi: 60 },
-          { label: "G", midi: 55 }
-        ]
-      },
-      halfDown: {
-        name: "Halve toon omlaag (F#4 B3 D#4 G#4)",
-        strings: [
-          { label: "G#", midi: 68 },
-          { label: "D#", midi: 63 },
-          { label: "B",  midi: 59 },
-          { label: "F#", midi: 66 }
-        ]
-      },
-      baritone: {
-        name: "Bariton (D3 G3 B3 E4)",
-        strings: [
-          { label: "E", midi: 64 },
-          { label: "B", midi: 59 },
-          { label: "G", midi: 55 },
-          { label: "D", midi: 50 }
-        ]
-      }
-    };
+    /* ============================================================
+       GLOBALS
+       ============================================================ */
+    let NOTE_NAMES_SHARP = [];
+    let NOTE_NAMES_FLAT  = [];
+    let TUNINGS = {};
+    let CHORD_TYPES = [];
+    let INTERVAL_LABELS = {};
+    let QUICK_PICKS = [];
+    let DEFAULTS = {};
+    let PARSING_ALIASES = {};
 
-    const CHORD_TYPES = [
-      { suffix: "",        label: "Majeur",             intervals: [0, 4, 7],             priority: 1 },
-      { suffix: "m",       label: "Mineur",             intervals: [0, 3, 7],             priority: 1 },
-      { suffix: "5",       label: "Powerchord (5)",     intervals: [0, 7],                priority: 2 },
-      { suffix: "sus2",    label: "Sus2",               intervals: [0, 2, 7],             priority: 2 },
-      { suffix: "sus4",    label: "Sus4",               intervals: [0, 5, 7],             priority: 2 },
-      { suffix: "dim",     label: "Verminderd (dim)",   intervals: [0, 3, 6],             priority: 2 },
-      { suffix: "aug",     label: "Overmatig (aug)",    intervals: [0, 4, 8],             priority: 2 },
-
-      { suffix: "7",       label: "Dominant 7",         intervals: [0, 4, 7, 10],         priority: 1 },
-      { suffix: "maj7",    label: "Majeur 7",           intervals: [0, 4, 7, 11],         priority: 1 },
-      { suffix: "m7",      label: "Mineur 7",           intervals: [0, 3, 7, 10],         priority: 1 },
-      { suffix: "m7b5",    label: "Halfverminderd",     intervals: [0, 3, 6, 10],         priority: 2 },
-      { suffix: "dim7",    label: "Volledig verminderd",intervals: [0, 3, 6, 9],          priority: 2 },
-      { suffix: "m(maj7)", label: "Mineur Majeur 7",    intervals: [0, 3, 7, 11],         priority: 3 },
-      { suffix: "7sus4",   label: "7sus4",              intervals: [0, 5, 7, 10],         priority: 2 },
-      { suffix: "7sus2",   label: "7sus2",              intervals: [0, 2, 7, 10],         priority: 2 },
-      { suffix: "maj7#5",  label: "Majeur 7 (#5)",      intervals: [0, 4, 8, 11],         priority: 3 },
-      { suffix: "maj7b5",  label: "Majeur 7 (b5)",      intervals: [0, 4, 6, 11],         priority: 4 },
-      { suffix: "7b5",     label: "7 (b5)",             intervals: [0, 4, 6, 10],         priority: 3 },
-      { suffix: "7#5",     label: "7 (#5) / Aug7",      intervals: [0, 4, 8, 10],         priority: 3 },
-
-      { suffix: "6",       label: "Majeur 6",           intervals: [0, 4, 7, 9],          priority: 2 },
-      { suffix: "m6",      label: "Mineur 6",           intervals: [0, 3, 7, 9],          priority: 2 },
-      { suffix: "6/9",     label: "6/9",                intervals: [0, 4, 7, 9, 2],       priority: 3 },
-      { suffix: "m6/9",    label: "Mineur 6/9",         intervals: [0, 3, 7, 9, 2],       priority: 4 },
-
-      { suffix: "add9",    label: "Add9",               intervals: [0, 4, 7, 2],          priority: 2 },
-      { suffix: "madd9",   label: "Mineur Add9",        intervals: [0, 3, 7, 2],          priority: 3 },
-      { suffix: "add11",   label: "Add11",              intervals: [0, 4, 7, 5],          priority: 3 },
-      { suffix: "madd11",  label: "Mineur Add11",       intervals: [0, 3, 7, 5],          priority: 4 },
-      { suffix: "9",       label: "Dominant 9",         intervals: [0, 4, 7, 10, 2],      priority: 2 },
-      { suffix: "maj9",    label: "Majeur 9",           intervals: [0, 4, 7, 11, 2],      priority: 2 },
-      { suffix: "m9",      label: "Mineur 9",           intervals: [0, 3, 7, 10, 2],      priority: 2 },
-      { suffix: "9sus4",   label: "9sus4",              intervals: [0, 5, 7, 10, 2],      priority: 3 },
-      { suffix: "7b9",     label: "7 (b9)",             intervals: [0, 4, 7, 10, 1],      priority: 3 },
-      { suffix: "7#9",     label: "7 (#9) Hendrix",     intervals: [0, 4, 7, 10, 3],      priority: 3 },
-      { suffix: "7b9b5",   label: "7 (b9 b5)",          intervals: [0, 4, 6, 10, 1],      priority: 4 },
-      { suffix: "7#9b5",   label: "7 (#9 b5)",          intervals: [0, 4, 6, 10, 3],      priority: 4 },
-      { suffix: "7b9#5",   label: "7 (b9 #5)",          intervals: [0, 4, 8, 10, 1],      priority: 4 },
-      { suffix: "7#9#5",   label: "7 (#9 #5)",          intervals: [0, 4, 8, 10, 3],      priority: 4 },
-      { suffix: "m9b5",    label: "Mineur 9 (b5)",      intervals: [0, 3, 6, 10, 2],      priority: 4 },
-      { suffix: "maj9#11", label: "Majeur 9 (#11)",     intervals: [0, 4, 7, 11, 2, 6],   priority: 4 },
-
-      { suffix: "11",      label: "Dominant 11",        intervals: [0, 4, 7, 10, 2, 5],   priority: 3 },
-      { suffix: "maj11",   label: "Majeur 11",          intervals: [0, 4, 7, 11, 2, 5],   priority: 4 },
-      { suffix: "m11",     label: "Mineur 11",          intervals: [0, 3, 7, 10, 2, 5],   priority: 3 },
-      { suffix: "13",      label: "Dominant 13",        intervals: [0, 4, 7, 10, 2, 9],   priority: 2 },
-      { suffix: "maj13",   label: "Majeur 13",          intervals: [0, 4, 7, 11, 2, 9],   priority: 3 },
-      { suffix: "m13",     label: "Mineur 13",          intervals: [0, 3, 7, 10, 2, 9],   priority: 3 },
-      { suffix: "13sus4",  label: "13sus4",             intervals: [0, 5, 7, 10, 2, 9],   priority: 4 },
-      { suffix: "7alt",    label: "7 Altered (alt)",    intervals: [0, 4, 10, 1, 3, 6, 8],priority: 3 },
-
-      { suffix: "sus2sus4",label: "Sus2/Sus4",          intervals: [0, 2, 5, 7],          priority: 4 },
-      { suffix: "7sus2sus4",label:"7sus2sus4",          intervals: [0, 2, 5, 7, 10],      priority: 4 },
-      { suffix: "add#11",  label: "Add #11 (Lydisch)",  intervals: [0, 4, 7, 6],          priority: 4 },
-      { suffix: "m7add11", label: "Mineur 7 add11",     intervals: [0, 3, 7, 10, 5],      priority: 4 },
-      { suffix: "maj7#11", label: "Majeur 7 (#11)",     intervals: [0, 4, 7, 11, 6],      priority: 3 }
-    ];
-
-    const INTERVAL_LABELS = {
-      0: "1 (R)",
-      1: "b2 / b9",
-      2: "2 / 9",
-      3: "b3 / #9",
-      4: "3",
-      5: "4 / 11",
-      6: "b5 / #11",
-      7: "5",
-      8: "#5 / b13",
-      9: "6 / 13",
-      10: "b7",
-      11: "maj7"
-    };
-
-    function noteName(pc, preferFlats = false) {
-      const m = ((pc % 12) + 12) % 12;
-      return preferFlats ? NOTE_NAMES_FLAT[m] : NOTE_NAMES_SHARP[m];
-    }
-
-    function parseNoteName(str) {
-      if (!str) return null;
-      const cleaned = str.trim();
-      const match = cleaned.match(/^([A-Ga-g])\s*(#|b|♯|♭)?$/);
-      if (!match) return null;
-      const baseMap = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-      let pc = baseMap[match[1].toUpperCase()];
-      const acc = match[2] || "";
-      if (acc === "#" || acc === "♯") pc = (pc + 1) % 12;
-      if (acc === "b" || acc === "♭") pc = (pc + 11) % 12;
-      return { pc, preferFlats: acc === "b" || acc === "♭" };
-    }
-
-    // frets: per snaar (0..3) => null = open (0), -1 = muted (X), 1..12 = fret
+    /* ============================================================
+       STATE
+       ============================================================ */
     const state = {
       mode: "reverse",
       tuningKey: "highG",
-      frets: [null, null, null, 3],
+      frets: [null, null, null, null],
       forwardRoot: 0,
       forwardSuffix: "",
       forwardBass: null,
@@ -694,14 +966,38 @@
 
     let audioCtx = null;
 
+    /* ============================================================
+       TOAST
+       ============================================================ */
+    const toastContainer = document.getElementById("toastContainer");
+    let toastTimeout = null;
+
+    function showToast(msg, duration = 1600) {
+      toastContainer.innerHTML = "";
+      if (toastTimeout) clearTimeout(toastTimeout);
+
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      toastContainer.appendChild(el);
+
+      requestAnimationFrame(() => el.classList.add("show"));
+
+      toastTimeout = setTimeout(() => {
+        el.classList.remove("show");
+        setTimeout(() => el.remove(), 250);
+      }, duration);
+    }
+
+    /* ============================================================
+       AUDIO
+       ============================================================ */
     function getAudioCtx() {
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (Ctx) audioCtx = new Ctx();
       }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
       return audioCtx;
     }
 
@@ -734,7 +1030,6 @@
 
         osc1.type = "triangle";
         osc1.frequency.setValueAtTime(freq, startTime);
-
         osc2.type = "sine";
         osc2.frequency.setValueAtTime(freq * 2, startTime);
         osc2Gain.gain.setValueAtTime(0.18, startTime);
@@ -760,6 +1055,27 @@
       });
     }
 
+    /* ============================================================
+       MUSIC THEORY
+       ============================================================ */
+    function noteName(pc, preferFlats = false) {
+      const m = ((pc % 12) + 12) % 12;
+      return preferFlats ? NOTE_NAMES_FLAT[m] : NOTE_NAMES_SHARP[m];
+    }
+
+    function parseNoteName(str) {
+      if (!str) return null;
+      const cleaned = str.trim();
+      const match = cleaned.match(/^([A-Ga-g])\s*(#|b|♯|♭)?$/);
+      if (!match) return null;
+      const baseMap = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      let pc = baseMap[match[1].toUpperCase()];
+      const acc = match[2] || "";
+      if (acc === "#" || acc === "♯") pc = (pc + 1) % 12;
+      if (acc === "b" || acc === "♭") pc = (pc + 11) % 12;
+      return { pc, preferFlats: acc === "b" || acc === "♭" };
+    }
+
     function getActiveNotes(fretArray) {
       const tuning = TUNINGS[state.tuningKey];
       const notes = [];
@@ -774,6 +1090,9 @@
       return notes;
     }
 
+    /* ============================================================
+       CHORD RECOGNITION
+       ============================================================ */
     function recognizeChord(fretArray) {
       const notes = getActiveNotes(fretArray);
       if (notes.length === 0) {
@@ -799,22 +1118,13 @@
             const isSlash = root !== bassPc;
             const name = noteName(root) + ct.suffix + (isSlash ? `/${noteName(bassPc)}` : "");
             exactMatches.push({
-              root,
-              suffix: ct.suffix,
-              label: ct.label,
-              bassPc,
-              isSlash,
-              name,
+              root, suffix: ct.suffix, label: ct.label, bassPc, isSlash, name,
               score: ct.priority + (isSlash ? 1.5 : 0)
             });
           } else if (missing.length <= 1 && extra.length <= 1 && reqSet.size >= 3) {
             const isSlash = root !== bassPc;
             const name = noteName(root) + ct.suffix + (isSlash ? `/${noteName(bassPc)}` : "");
-            nearMatches.push({
-              name,
-              label: ct.label,
-              diff: missing.length + extra.length
-            });
+            nearMatches.push({ name, label: ct.label, diff: missing.length + extra.length });
           }
         }
       }
@@ -831,6 +1141,9 @@
       };
     }
 
+    /* ============================================================
+       VOICING GENERATION
+       ============================================================ */
     function generateVoicings(rootPc, suffix, bassPc = null) {
       const ct = CHORD_TYPES.find(c => c.suffix === suffix) || CHORD_TYPES[0];
       const targetPcs = Array.from(new Set(ct.intervals.map(i => ((rootPc + i) % 12 + 12) % 12)));
@@ -884,11 +1197,7 @@
           results.push({
             frets: current.map(x => x.fret),
             rawFrets: current.map(x => x.rawFret),
-            minFret,
-            maxFret,
-            span,
-            activeCount: active.length,
-            score
+            minFret, maxFret, span, activeCount: active.length, score
           });
           return;
         }
@@ -916,6 +1225,9 @@
       return unique;
     }
 
+    /* ============================================================
+       CHORD PARSING
+       ============================================================ */
     function parseChordInput(text) {
       const raw = text.trim();
       if (!raw) return null;
@@ -935,19 +1247,15 @@
       if (!parsedRoot) return null;
 
       let rem = (rootMatch[3] || "").trim().toLowerCase().replace(/\s+/g, "");
-      if (rem === "maj" || rem === "M") rem = "";
-      if (rem === "min") rem = "m";
-      if (rem === "min7") rem = "m7";
-      if (rem === "min9") rem = "m9";
-      if (rem === "min11") rem = "m11";
-      if (rem === "min13") rem = "m13";
-      if (rem === "ø" || rem === "ø7" || rem === "m7-5") rem = "m7b5";
-      if (rem === "°" || rem === "o7") rem = "dim7";
-      if (rem === "+") rem = "aug";
-      if (rem === "+7") rem = "7#5";
-      if (rem === "7+9" || rem === "7sharp9") rem = "7#9";
-      if (rem === "7-9" || rem === "7flat9") rem = "7b9";
-      if (rem === "sus") rem = "sus4";
+
+      if (PARSING_ALIASES) {
+        for (const [alias, replacement] of Object.entries(PARSING_ALIASES)) {
+          if (rem === alias.toLowerCase()) {
+            rem = replacement;
+            break;
+          }
+        }
+      }
 
       const sortedTypes = [...CHORD_TYPES].sort((a, b) => b.suffix.length - a.suffix.length);
       let matchedType = sortedTypes.find(ct => ct.suffix.toLowerCase() === rem);
@@ -956,9 +1264,7 @@
           ct.suffix.toLowerCase().replace(/[^a-z0-9#b]/g, "") === rem.replace(/[^a-z0-9#b]/g, "")
         );
       }
-      if (!matchedType) {
-        matchedType = CHORD_TYPES[0];
-      }
+      if (!matchedType) matchedType = CHORD_TYPES[0];
 
       let parsedBass = null;
       if (bassPart) {
@@ -966,31 +1272,42 @@
         if (b) parsedBass = b.pc;
       }
 
-      return {
-        root: parsedRoot.pc,
-        suffix: matchedType.suffix,
-        bass: parsedBass
-      };
+      return { root: parsedRoot.pc, suffix: matchedType.suffix, bass: parsedBass };
     }
 
+    /* ============================================================
+       DOM
+       ============================================================ */
+    const loadingEl = document.getElementById("loading");
+    const appContentEl = document.getElementById("app-content");
     const fretboardEl = document.getElementById("fretboard");
     const tuningSelect = document.getElementById("tuningSelect");
     const tabReverse = document.getElementById("tabReverse");
     const tabForward = document.getElementById("tabForward");
     const reversePanel = document.getElementById("reversePanel");
     const forwardPanel = document.getElementById("forwardPanel");
-    const reversePresets = document.getElementById("reversePresets");
-    const modeHint = document.getElementById("modeHint");
+    const rootSelect = document.getElementById("rootSelect");
+    const qualitySelect = document.getElementById("qualitySelect");
+    const bassSelect = document.getElementById("bassSelect");
+    const chordNameInput = document.getElementById("chordNameInput");
+    const forwardVoicingList = document.getElementById("forwardVoicingList");
+    const forwardChordName = document.getElementById("forwardChordName");
+    const targetChordFormula = document.getElementById("targetChordFormula");
 
+    /* ============================================================
+       RENDER FRETBOARD
+       ============================================================ */
     function renderFretboard() {
       const tuning = TUNINGS[state.tuningKey];
       const rec = recognizeChord(state.frets);
       const primaryRoot = rec.primary ? rec.primary.root : null;
 
-      let html = `<div class="fret-numbers"><div>Snaar</div><div>O / X</div>`;
+      let html = `<div class="fret-numbers">
+        <div class="hdr">Snaar</div>
+        <div class="hdr">O / X</div>`;
       const markers = [3, 5, 7, 10, 12];
       for (let f = 1; f <= 12; f++) {
-        const dot = markers.includes(f) ? `<span class="fret-marker-dot"></span>` : "";
+        const dot = markers.includes(f) ? `<span class="fret-marker"></span>` : "";
         html += `<div>${f}${dot}</div>`;
       }
       html += `</div>`;
@@ -999,10 +1316,12 @@
         const st = tuning.strings[s];
         const currentFret = state.frets[s];
         const isMuted = currentFret === -1;
+        const isOpen = currentFret === null || currentFret === 0;
+        const ordinal = s === 0 ? "1e" : s === 3 ? "4e" : (s + 1) + "e";
 
         html += `<div class="string-row" data-s="${s}">
-          <div class="string-label">${st.label}<small>${s === 0 ? "1e" : s === 3 ? "4e" : (s + 1) + "e"}</small></div>
-          <div class="mute-cell ${isMuted ? "muted" : ""}" data-action="toggle-mute" data-s="${s}">${isMuted ? "X" : "O"}</div>`;
+          <div class="string-label">${st.label}<small>${ordinal}</small></div>
+          <div class="mute-cell ${isMuted ? "muted" : ""} ${isOpen ? "open" : ""}" data-action="toggle-mute" data-s="${s}">${isMuted ? "X" : "O"}</div>`;
 
         for (let f = 1; f <= 12; f++) {
           const midi = st.midi + f;
@@ -1012,7 +1331,7 @@
 
           if (isSelected) {
             const isRoot = primaryRoot !== null && pc === primaryRoot;
-            pillHtml = `<div class="note-pill ${isRoot ? "root-note" : ""}" title="Fret ${f}: ${noteName(pc)}">${noteName(pc)}</div>`;
+            pillHtml = `<div class="note-pill ${isRoot ? "root-note" : ""}">${noteName(pc)}</div>`;
           }
 
           html += `<div class="fret-cell" data-action="toggle-fret" data-s="${s}" data-f="${f}">${pillHtml}</div>`;
@@ -1028,18 +1347,10 @@
         if (f === null || f === 0) {
           const pc = ((tuning.strings[s].midi % 12) + 12) % 12;
           muteCell.textContent = `O (${noteName(pc)})`;
-          muteCell.style.color = "#79c0ff";
-          muteCell.style.borderColor = "rgba(88, 166, 255, 0.45)";
-          muteCell.style.background = "rgba(88, 166, 255, 0.12)";
-          muteCell.classList.remove("muted");
         } else if (f === -1) {
           muteCell.textContent = "X";
-          muteCell.style = "";
-          muteCell.classList.add("muted");
         } else {
           muteCell.textContent = "O";
-          muteCell.style = "";
-          muteCell.classList.remove("muted");
         }
       }
 
@@ -1053,9 +1364,9 @@
       const nearEl = document.getElementById("nearMatches");
 
       if (!rec.notes || rec.notes.length === 0) {
-        titleEl.textContent = "Alle snaren gedempt (X)";
-        altEl.textContent = "";
-        detailsEl.innerHTML = `<span class="hint">Tik op een fret of op X om weer noten te laten klinken.</span>`;
+        titleEl.textContent = "Gedempt";
+        altEl.textContent = "Tik op een fret of O/X";
+        detailsEl.innerHTML = "";
         nearEl.classList.add("hidden");
         return;
       }
@@ -1063,11 +1374,11 @@
       if (rec.primary) {
         titleEl.textContent = rec.primary.name;
         altEl.textContent = rec.alternatives.length
-          ? "Ook mogelijk: " + rec.alternatives.map(a => a.name).join(", ")
+          ? "ook " + rec.alternatives.map(a => a.name).join(", ")
           : rec.primary.label;
       } else {
-        titleEl.textContent = "Onbekend / Custom cluster";
-        altEl.textContent = "";
+        titleEl.textContent = "Onbekend";
+        altEl.textContent = "Geen exacte match";
       }
 
       const uniqueNotes = Array.from(new Set(rec.notes.map(n => noteName(n.pc))));
@@ -1075,43 +1386,48 @@
       const intervalChips = rec.notes.map(n => {
         const iv = ((n.pc - rootPc) % 12 + 12) % 12;
         const ivLabel = INTERVAL_LABELS[iv] || iv;
-        return `<div class="info-chip"><strong>${noteName(n.pc)}</strong> · ${ivLabel} <span style="color:var(--muted)">(${TUNINGS[state.tuningKey].strings[n.stringIndex].label}: ${n.fret === 0 ? "open" : "fr " + n.fret})</span></div>`;
+        return `<div class="info-chip"><strong>${noteName(n.pc)}</strong> · ${ivLabel} <span class="dim">${TUNINGS[state.tuningKey].strings[n.stringIndex].label}${n.fret === 0 ? "" : " " + n.fret}</span></div>`;
       });
 
       detailsEl.innerHTML = `
-        <div class="info-chip"><strong>Noten:</strong> ${uniqueNotes.join(" – ")}</div>
-        <div class="info-chip"><strong>Bas:</strong> ${noteName(rec.bassPc)}</div>
+        <div class="info-chip"><strong>Noten</strong> ${uniqueNotes.join(" · ")}</div>
+        <div class="info-chip"><strong>Bas</strong> ${noteName(rec.bassPc)}</div>
         ${intervalChips.join("")}
       `;
 
       if (!rec.primary && rec.near.length > 0) {
         nearEl.classList.remove("hidden");
-        nearEl.innerHTML = `<strong>Dichtstbijzijnde akkoorden:</strong> ${rec.near.map(m => `${m.name} (${m.label})`).join(" · ")}`;
+        nearEl.innerHTML = `<strong>Dichtstbijzijnde:</strong> ${rec.near.map(m => `${m.name}`).join(" · ")}`;
       } else {
         nearEl.classList.add("hidden");
       }
     }
 
-    const rootSelect = document.getElementById("rootSelect");
-    const qualitySelect = document.getElementById("qualitySelect");
-    const bassSelect = document.getElementById("bassSelect");
-    const chordSearchInput = document.getElementById("chordSearchInput");
-    const voicingGrid = document.getElementById("voicingGrid");
-    const voicingCounter = document.getElementById("voicingCounter");
-    const targetChordHeading = document.getElementById("targetChordHeading");
-    const targetChordFormula = document.getElementById("targetChordFormula");
-
+    /* ============================================================
+       FORWARD MODE
+       ============================================================ */
     function initForwardControls() {
       rootSelect.innerHTML = NOTE_NAMES_SHARP.map((n, idx) => `<option value="${idx}">${n}</option>`).join("");
       qualitySelect.innerHTML = CHORD_TYPES.map(ct =>
         `<option value="${ct.suffix}">${ct.suffix ? ct.suffix + " — " : ""}${ct.label}</option>`
       ).join("");
-      bassSelect.innerHTML = `<option value="">Geen / Standaard</option>` +
+      bassSelect.innerHTML = `<option value="">—</option>` +
         NOTE_NAMES_SHARP.map((n, idx) => `<option value="${idx}">/${n}</option>`).join("");
 
       rootSelect.value = String(state.forwardRoot);
       qualitySelect.value = state.forwardSuffix;
       bassSelect.value = state.forwardBass === null ? "" : String(state.forwardBass);
+
+      const qp = document.getElementById("forwardQuickPicks");
+      qp.innerHTML = QUICK_PICKS.map(q =>
+        `<button class="quick-pick" data-pick="${q.pick}" type="button">${q.label}</button>`
+      ).join("");
+    }
+
+    function syncInputFromState() {
+      const ct = CHORD_TYPES.find(c => c.suffix === state.forwardSuffix) || CHORD_TYPES[0];
+      const slash = state.forwardBass !== null ? `/${noteName(state.forwardBass)}` : "";
+      chordNameInput.value = `${noteName(state.forwardRoot)}${ct.suffix}${slash}`;
     }
 
     function updateForwardVoicings() {
@@ -1119,9 +1435,9 @@
       const slashText = state.forwardBass !== null ? `/${noteName(state.forwardBass)}` : "";
       const fullName = `${noteName(state.forwardRoot)}${ct.suffix}${slashText}`;
 
-      targetChordHeading.textContent = fullName;
+      forwardChordName.textContent = fullName;
       const formulaNotes = ct.intervals.map(iv => noteName((state.forwardRoot + iv) % 12));
-      targetChordFormula.textContent = `${ct.label} · Tonen: ${formulaNotes.join(" – ")}`;
+      targetChordFormula.textContent = `${ct.label} · ${formulaNotes.join(" · ")}`;
 
       state.voicings = generateVoicings(state.forwardRoot, state.forwardSuffix, state.forwardBass);
       state.voicingIndex = 0;
@@ -1132,7 +1448,7 @@
         state.frets = [-1, -1, -1, -1];
         renderFretboard();
       }
-      renderVoicingCards();
+      renderVoicingList();
     }
 
     function applyVoicing(idx, shouldPlay = true) {
@@ -1142,11 +1458,8 @@
       if (!v || !Array.isArray(v.frets)) return;
       state.frets = [...v.frets];
       renderFretboard();
-      renderVoicingCards();
-      voicingCounter.textContent = `${state.voicingIndex + 1} / ${state.voicings.length}`;
-      if (shouldPlay) {
-        playFrets(state.frets);
-      }
+      renderVoicingList();
+      if (shouldPlay) playFrets(state.frets);
     }
 
     function formatMiniTab(rawFrets) {
@@ -1157,171 +1470,249 @@
         if (f === -1) sym = "X";
         else if (f === null || f === undefined || f === 0) sym = "0";
         else sym = String(f);
-        return `${lbl.padEnd(2, " ")} | ${sym}`;
+        return `${lbl} ${sym}`;
       }).join("\n");
     }
 
-    function renderVoicingCards() {
-      voicingCounter.textContent = state.voicings.length
-        ? `${state.voicingIndex + 1} / ${state.voicings.length}`
-        : "0 / 0";
-
+    function renderVoicingList() {
       if (!state.voicings.length) {
-        voicingGrid.innerHTML = `<div class="hint">Geen speelbare 4-snarige greep gevonden binnen 4 frets voor deze combinatie. Probeer een andere stemming of akkoord.</div>`;
+        forwardVoicingList.innerHTML = `<div style="font-size:13px; color:var(--text-3); padding:12px; text-align:center;">Geen greep gevonden binnen 4 frets.</div>`;
         return;
       }
 
-      voicingGrid.innerHTML = state.voicings.map((v, idx) => {
+      forwardVoicingList.innerHTML = state.voicings.map((v, idx) => {
         const active = idx === state.voicingIndex ? "selected" : "";
         const minF = typeof v.minFret === "number" ? v.minFret : 0;
         const maxF = typeof v.maxFret === "number" ? v.maxFret : 0;
         const span = typeof v.span === "number" ? v.span : 0;
         const activeCount = typeof v.activeCount === "number" ? v.activeCount : 4;
-        const posLabel = maxF === 0 ? "Open greep" : `Frets ${minF || 1}–${maxF}`;
+        const posLabel = maxF === 0 ? "Open" : `Fret ${minF || 1}–${maxF}`;
+        const tab = formatMiniTab(v.rawFrets);
         return `
-          <div class="mini-card ${active}" data-vidx="${idx}">
-            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:700;">
-              <span>Greep #${idx + 1}</span>
-              <span style="color:var(--accent)">${posLabel}</span>
+          <div class="voicing-item ${active}" data-vidx="${idx}">
+            <div class="voicing-main">
+              <div class="voicing-num">${idx + 1}</div>
+              <div class="voicing-meta">
+                <div class="voicing-pos">${posLabel}</div>
+                <div class="voicing-sub">${activeCount} snaren · span ${span}</div>
+              </div>
             </div>
-            <div class="mini-tab">${formatMiniTab(v.rawFrets)}</div>
-            <div class="mini-meta">${activeCount} snaren · span ${span}</div>
+            <div class="voicing-tab">${tab}</div>
           </div>
         `;
       }).join("");
     }
 
-    fretboardEl.addEventListener("click", (e) => {
-      const target = e.target.closest("[data-action]");
-      if (!target) return;
-      const s = Number(target.dataset.s);
-      const action = target.dataset.action;
+    /* ============================================================
+       TUNING SHEET
+       ============================================================ */
+    const tuningSheet = document.getElementById("tuningSheet");
+    const tuningBackdrop = document.getElementById("tuningBackdrop");
 
-      if (action === "toggle-mute") {
-        state.frets[s] = state.frets[s] === -1 ? null : -1;
-        renderFretboard();
-      } else if (action === "toggle-fret") {
-        const f = Number(target.dataset.f);
-        state.frets[s] = state.frets[s] === f ? null : f;
-        renderFretboard();
-      }
-    });
+    function openTuningSheet() {
+      tuningSheet.classList.add("open");
+      tuningBackdrop.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+    function closeTuningSheet() {
+      tuningSheet.classList.remove("open");
+      tuningBackdrop.classList.remove("open");
+      document.body.style.overflow = "";
+    }
 
-    tuningSelect.addEventListener("change", (e) => {
-      state.tuningKey = e.target.value;
-      if (state.mode === "forward") {
-        updateForwardVoicings();
-      } else {
-        renderFretboard();
-      }
-    });
+    /* ============================================================
+       EVENTS
+       ============================================================ */
+    function attachEventListeners() {
+      fretboardEl.addEventListener("click", (e) => {
+        const target = e.target.closest("[data-action]");
+        if (!target) return;
+        const s = Number(target.dataset.s);
+        const action = target.dataset.action;
 
-    tabReverse.addEventListener("click", () => {
-      state.mode = "reverse";
-      tabReverse.classList.add("active");
-      tabForward.classList.remove("active");
-      reversePanel.classList.remove("hidden");
-      forwardPanel.classList.add("hidden");
-      reversePresets.classList.remove("hidden");
-      modeHint.innerHTML = `Tik op een fret om een vinger te plaatsen, tik nogmaals om te verwijderen, of tik links op <strong>O/X</strong> om te dempen.`;
-      renderFretboard();
-    });
-
-    tabForward.addEventListener("click", () => {
-      state.mode = "forward";
-      tabForward.classList.add("active");
-      tabReverse.classList.remove("active");
-      forwardPanel.classList.remove("hidden");
-      reversePanel.classList.add("hidden");
-      reversePresets.classList.add("hidden");
-      modeHint.innerHTML = `Kies of typ een akkoord hieronder — tik op een greepkaartje om hem op de hals te tonen en te beluisteren.`;
-      updateForwardVoicings();
-    });
-
-    document.getElementById("playBtn").addEventListener("click", () => {
-      playFrets(state.frets);
-    });
-
-    document.getElementById("clearBtn").addEventListener("click", () => {
-      if (state.mode === "reverse") {
-        state.frets = [null, null, null, null];
-        renderFretboard();
-      } else {
-        updateForwardVoicings();
-      }
-    });
-
-    reversePresets.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-preset]");
-      if (!btn) return;
-      state.frets = btn.dataset.preset.split(",").map(v => {
-        const n = Number(v);
-        return n === 0 ? null : n;
+        if (action === "toggle-mute") {
+          state.frets[s] = state.frets[s] === -1 ? null : -1;
+          renderFretboard();
+        } else if (action === "toggle-fret") {
+          const f = Number(target.dataset.f);
+          state.frets[s] = state.frets[s] === f ? null : f;
+          renderFretboard();
+        }
       });
-      renderFretboard();
-      playFrets(state.frets);
-    });
 
-    rootSelect.addEventListener("change", () => {
-      state.forwardRoot = Number(rootSelect.value);
-      updateForwardVoicings();
-    });
+      document.getElementById("tuningBtn").addEventListener("click", openTuningSheet);
+      tuningBackdrop.addEventListener("click", closeTuningSheet);
+      document.getElementById("tuningCloseBtn").addEventListener("click", closeTuningSheet);
 
-    qualitySelect.addEventListener("change", () => {
-      state.forwardSuffix = qualitySelect.value;
-      updateForwardVoicings();
-    });
+      tuningSelect.addEventListener("change", (e) => {
+        state.tuningKey = e.target.value;
+        if (state.mode === "forward") {
+          updateForwardVoicings();
+        } else {
+          renderFretboard();
+        }
+        closeTuningSheet();
+        showToast("Stemming gewijzigd");
+      });
 
-    bassSelect.addEventListener("change", () => {
-      state.forwardBass = bassSelect.value === "" ? null : Number(bassSelect.value);
-      updateForwardVoicings();
-    });
+      tabReverse.addEventListener("click", () => {
+        state.mode = "reverse";
+        tabReverse.classList.add("active");
+        tabForward.classList.remove("active");
+        reversePanel.classList.remove("hidden");
+        forwardPanel.classList.add("hidden");
+        renderFretboard();
+      });
 
-    chordSearchInput.addEventListener("input", () => {
-      const parsed = parseChordInput(chordSearchInput.value);
-      if (!parsed) return;
-      state.forwardRoot = parsed.root;
-      state.forwardSuffix = parsed.suffix;
-      state.forwardBass = parsed.bass;
-      rootSelect.value = String(state.forwardRoot);
-      qualitySelect.value = state.forwardSuffix;
-      bassSelect.value = state.forwardBass === null ? "" : String(state.forwardBass);
-      updateForwardVoicings();
-    });
+      tabForward.addEventListener("click", () => {
+        state.mode = "forward";
+        tabForward.classList.add("active");
+        tabReverse.classList.remove("active");
+        forwardPanel.classList.remove("hidden");
+        reversePanel.classList.add("hidden");
+        syncInputFromState();
+        updateForwardVoicings();
+      });
 
-    document.getElementById("forwardQuickPicks").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-pick]");
-      if (!btn) return;
-      const [rStr, suf, bStr] = btn.dataset.pick.split("|");
-      const parsedRoot = parseNoteName(rStr);
-      if (!parsedRoot) return;
-      state.forwardRoot = parsedRoot.pc;
-      state.forwardSuffix = suf;
-      state.forwardBass = bStr ? parseNoteName(bStr).pc : null;
-      rootSelect.value = String(state.forwardRoot);
-      qualitySelect.value = state.forwardSuffix;
-      bassSelect.value = state.forwardBass === null ? "" : String(state.forwardBass);
-      chordSearchInput.value = `${rStr}${suf}${bStr ? "/" + bStr : ""}`;
-      updateForwardVoicings();
-      playFrets(state.frets);
-    });
+      document.getElementById("playBtn").addEventListener("click", () => {
+        playFrets(state.frets);
+        showToast("Gespeeld");
+      });
 
-    document.getElementById("prevVoicingBtn").addEventListener("click", () => {
-      applyVoicing(state.voicingIndex - 1, true);
-    });
+      document.getElementById("clearBtn").addEventListener("click", () => {
+        if (state.mode === "reverse") {
+          state.frets = [null, null, null, null];
+          renderFretboard();
+          showToast("Gewist");
+        } else {
+          updateForwardVoicings();
+          showToast("Reset");
+        }
+      });
 
-    document.getElementById("nextVoicingBtn").addEventListener("click", () => {
-      applyVoicing(state.voicingIndex + 1, true);
-    });
+      // Main chord name input
+      chordNameInput.addEventListener("input", () => {
+        const parsed = parseChordInput(chordNameInput.value);
+        if (!parsed) return;
+        state.forwardRoot = parsed.root;
+        state.forwardSuffix = parsed.suffix;
+        state.forwardBass = parsed.bass;
+        rootSelect.value = String(state.forwardRoot);
+        qualitySelect.value = state.forwardSuffix;
+        bassSelect.value = state.forwardBass === null ? "" : String(state.forwardBass);
+        updateForwardVoicings();
+      });
 
-    voicingGrid.addEventListener("click", (e) => {
-      const card = e.target.closest("[data-vidx]");
-      if (!card) return;
-      applyVoicing(Number(card.dataset.vidx), true);
-    });
+      // Sub-option dropdowns
+      rootSelect.addEventListener("change", () => {
+        state.forwardRoot = Number(rootSelect.value);
+        syncInputFromState();
+        updateForwardVoicings();
+      });
 
-    initForwardControls();
-    renderFretboard();
+      qualitySelect.addEventListener("change", () => {
+        state.forwardSuffix = qualitySelect.value;
+        syncInputFromState();
+        updateForwardVoicings();
+      });
+
+      bassSelect.addEventListener("change", () => {
+        state.forwardBass = bassSelect.value === "" ? null : Number(bassSelect.value);
+        syncInputFromState();
+        updateForwardVoicings();
+      });
+
+      document.getElementById("forwardQuickPicks").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-pick]");
+        if (!btn) return;
+        const [rStr, suf, bStr] = btn.dataset.pick.split("|");
+        const parsedRoot = parseNoteName(rStr);
+        if (!parsedRoot) return;
+        state.forwardRoot = parsedRoot.pc;
+        state.forwardSuffix = suf;
+        state.forwardBass = bStr ? parseNoteName(bStr).pc : null;
+        rootSelect.value = String(state.forwardRoot);
+        qualitySelect.value = state.forwardSuffix;
+        bassSelect.value = state.forwardBass === null ? "" : String(state.forwardBass);
+        syncInputFromState();
+        updateForwardVoicings();
+        playFrets(state.frets);
+      });
+
+      forwardVoicingList.addEventListener("click", (e) => {
+        const item = e.target.closest("[data-vidx]");
+        if (!item) return;
+        applyVoicing(Number(item.dataset.vidx), true);
+      });
+    }
+
+    /* ============================================================
+       BOOTSTRAP
+       ============================================================ */
+    async function loadData() {
+      const res = await fetch(DATA_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      return res.json();
+    }
+
+    function applyData(data) {
+      NOTE_NAMES_SHARP = data.noteNamesSharp;
+      NOTE_NAMES_FLAT  = data.noteNamesFlat;
+      TUNINGS          = data.tunings;
+      CHORD_TYPES      = data.chordTypes;
+      INTERVAL_LABELS  = data.intervalLabels;
+      QUICK_PICKS      = data.quickPicks || [];
+      DEFAULTS         = data.defaults || {};
+      PARSING_ALIASES  = data.parsingAliases || {};
+
+      state.tuningKey     = DEFAULTS.tuning || "highG";
+      state.frets         = Array.isArray(DEFAULTS.frets) ? [...DEFAULTS.frets] : [null, null, null, null];
+      state.forwardRoot   = typeof DEFAULTS.forwardRoot === "number" ? DEFAULTS.forwardRoot : 0;
+      state.forwardSuffix = DEFAULTS.forwardSuffix || "";
+      state.forwardBass   = DEFAULTS.forwardBass !== undefined ? DEFAULTS.forwardBass : null;
+
+      tuningSelect.innerHTML = Object.entries(TUNINGS).map(([key, t]) =>
+        `<option value="${key}">${t.name}</option>`
+      ).join("");
+      tuningSelect.value = state.tuningKey;
+
+      initForwardControls();
+    }
+
+    function showLoading(msg) {
+      loadingEl.classList.remove("hidden", "error");
+      loadingEl.innerHTML = `<div class="spinner"></div>${msg}`;
+      appContentEl.classList.add("hidden");
+    }
+
+    function showError(msg) {
+      loadingEl.classList.add("error");
+      loadingEl.innerHTML = `
+        <div>${msg}</div>
+        <div style="font-size:12px; color:var(--text-3); margin-top:8px;">Controleer je internetverbinding.</div>
+        <button class="retry" id="retryBtn" type="button" style="margin-top:14px; background:var(--surface-2); color:var(--text); border:1px solid var(--border-2); border-radius:10px; padding:10px 18px; font-size:14px; font-weight:500; cursor:pointer;">Opnieuw</button>
+      `;
+      appContentEl.classList.add("hidden");
+      const retry = document.getElementById("retryBtn");
+      if (retry) retry.addEventListener("click", init);
+    }
+
+    async function init() {
+      showLoading("Data laden…");
+      try {
+        const data = await loadData();
+        applyData(data);
+        attachEventListeners();
+        loadingEl.classList.add("hidden");
+        appContentEl.classList.remove("hidden");
+        renderFretboard();
+      } catch (err) {
+        console.error(err);
+        showError(`Kon data niet laden: ${err.message}`);
+      }
+    }
+
+    init();
   </script>
 </body>
 </html>
