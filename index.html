@@ -1,778 +1,1413 @@
 <!DOCTYPE html>
-<html lang="nl" class="dark">
+<html lang="nl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Ukelele Akkoord Herkenner (GCEA) — Reverse Chord Finder</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Inter Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        zinc: {
-                            850: '#1f1f22',
-                            950: '#09090b',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Strakke scrollbar voor horizontaal vegen op mobiel */
-        .fretboard-scroll::-webkit-scrollbar {
-            height: 8px;
-        }
-        .fretboard-scroll::-webkit-scrollbar-track {
-            background: #18181b;
-            border-radius: 9999px;
-        }
-        .fretboard-scroll::-webkit-scrollbar-thumb {
-            background: #3f3f46;
-            border-radius: 9999px;
-        }
-        .fretboard-scroll::-webkit-scrollbar-thumb:hover {
-            background: #52525b;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ukelele (GCEA) Akkoord Tool</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-soft: rgba(88, 166, 255, 0.16);
+      --green: #3fb950;
+      --green-soft: rgba(63, 185, 80, 0.16);
+      --orange: #d29922;
+      --red: #f85149;
+      --finger: #2f81f7;
+      --root-finger: #238636;
+      --radius: 14px;
+    }
 
-        /* Realistische ukelele nylon snaardiktes (van boven A naar beneden G) */
-        .string-line-0 { height: 2px; }   /* A - 1e snaar (dun) */
-        .string-line-1 { height: 2.5px; } /* E - 2e snaar */
-        .string-line-2 { height: 3.5px; } /* C - 3e snaar (dikste bij High-G) */
-        .string-line-3 { height: 2.5px; } /* G - 4e snaar (High-G) */
-        .string-line-3-low { height: 4px; } /* G - 4e snaar (Low-G omwonden) */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-        /* Voorkom tekstselectie bij snel tikken op mobiel */
-        .no-select {
-            user-select: none;
-            -webkit-user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 14px 12px 48px;
+    }
 
-        /* Animatie bij het plaatsen van een vingerpositie */
-        @keyframes popIn {
-            0% { transform: scale(0.5); opacity: 0; }
-            70% { transform: scale(1.1); }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        .dot-animate {
-            animation: popIn 0.15s ease-out forwards;
-        }
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+    }
 
-        /* Subtiele snaartrilling bij het afspelen */
-        @keyframes pluckVibrate {
-            0%, 100% { transform: translateY(-50%); }
-            25% { transform: translateY(calc(-50% - 2px)); }
-            50% { transform: translateY(calc(-50% + 2px)); }
-            75% { transform: translateY(calc(-50% - 1px)); }
-        }
-        .string-vibrating {
-            animation: pluckVibrate 0.1s ease-in-out 3;
-        }
-    </style>
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--panel);
+      padding: 6px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(88, 166, 255, 0.45);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    label.small {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    select, input[type="text"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
+    }
+
+    button:hover {
+      border-color: #484f58;
+      background: #262f3b;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #06101c;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: #79b8ff;
+    }
+
+    button.green {
+      background: var(--green-soft);
+      color: #7ee787;
+      border-color: rgba(63, 185, 80, 0.45);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-chip {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Fretboard */
+    .fretboard-wrap {
+      overflow-x: auto;
+      padding-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .fretboard {
+      min-width: 700px;
+      background: linear-gradient(180deg, #221912 0%, #19120d 100%);
+      border: 1px solid #3c2d21;
+      border-radius: 12px;
+      padding: 10px 12px 14px;
+      user-select: none;
+    }
+
+    .fret-numbers {
+      display: grid;
+      grid-template-columns: 44px 48px repeat(12, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .fret-marker-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.35);
+      margin-left: 3px;
+      vertical-align: middle;
+    }
+
+    .string-row {
+      display: grid;
+      grid-template-columns: 44px 48px repeat(12, 1fr);
+      gap: 4px;
+      align-items: center;
+      height: 50px;
+      position: relative;
+    }
+
+    .string-row::after {
+      content: "";
+      position: absolute;
+      left: 92px;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      background: linear-gradient(90deg, #c9d1d9, #8b949e);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .string-row[data-s="0"]::after { height: 1.5px; }
+    .string-row[data-s="1"]::after { height: 2px; }
+    .string-row[data-s="2"]::after { height: 2.5px; }
+    .string-row[data-s="3"]::after { height: 3px; }
+
+    .string-label {
+      font-weight: 700;
+      font-size: 0.86rem;
+      text-align: center;
+      color: #f0f6fc;
+      z-index: 2;
+    }
+
+    .string-label small {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .mute-cell {
+      height: 42px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .mute-cell.muted {
+      background: rgba(248, 81, 73, 0.18);
+      border-color: rgba(248, 81, 73, 0.5);
+      color: #ff7b72;
+    }
+
+    .fret-cell {
+      height: 44px;
+      border-right: 2.5px solid #8b7355;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      z-index: 2;
+    }
+
+    .fret-cell:first-of-type {
+      border-left: 4px solid #e6edf3;
+    }
+
+    .note-pill {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--finger);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      z-index: 3;
+    }
+
+    .note-pill.open-note {
+      background: rgba(88, 166, 255, 0.22);
+      color: #79c0ff;
+      border: 2px dashed #58a6ff;
+      box-shadow: none;
+    }
+
+    .note-pill.root-note {
+      background: var(--root-finger);
+    }
+
+    /* Result / Chord Info */
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .chord-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #fff;
+      margin: 0;
+    }
+
+    .alt-chords {
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .info-chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .info-chip strong {
+      color: var(--accent);
+    }
+
+    .near-matches {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Chord -> Fingers controls */
+    .lookup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .voicing-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .voicing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .mini-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .mini-card:hover {
+      border-color: var(--accent);
+    }
+
+    .mini-card.selected {
+      border-color: var(--green);
+      background: rgba(63, 185, 80, 0.08);
+    }
+
+    .mini-tab {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      line-height: 1.35;
+      color: var(--text);
+      margin-top: 6px;
+      white-space: pre;
+    }
+
+    .mini-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen font-sans antialiased flex flex-col">
-
-    <!-- Header -->
-    <header class="border-b border-zinc-800 bg-zinc-900/80 backdrop-blur-md sticky top-0 z-30">
-        <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
-                    <!-- Inline SVG Ukelele / Muziek Icoon -->
-                    <svg class="w-6 h-6 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">Ukelele Akkoord Herkenner</h1>
-                    <p class="text-xs text-zinc-400">Reverse Chord Finder &bull; GCEA</p>
-                </div>
-            </div>
-
-            <!-- Stemming & Wis Knoppen -->
-            <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
-                <div class="relative flex-1 sm:flex-initial">
-                    <select id="tuningSelect" aria-label="Stemming kiezen" class="w-full sm:w-auto appearance-none bg-zinc-800 hover:bg-zinc-700/80 border border-zinc-700 text-zinc-100 text-sm font-medium rounded-xl px-3.5 py-2.5 pr-9 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-colors cursor-pointer">
-                        <option value="highG">High-G (G4 C4 E4 A4)</option>
-                        <option value="lowG">Low-G (G3 C4 E4 A4)</option>
-                        <option value="halfStepDown">Halve toon lager (F# B D# G#)</option>
-                        <option value="baritone">Bariton (D3 G3 B3 E4)</option>
-                    </select>
-                    <svg class="w-4 h-4 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                </div>
-
-                <button id="resetBtn" title="Zet alle snaren op open" class="no-select flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 active:scale-95 border border-zinc-700 text-zinc-200 text-sm font-medium rounded-xl px-3.5 py-2.5 transition-all cursor-pointer shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-                    </svg>
-                    <span>Wis</span>
-                </button>
-            </div>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Ukelele (GCEA) Akkoord Tool</h1>
+        <div class="subtitle">Van boven naar beneden: <strong>A</strong> (1e snaar) · <strong>E</strong> (2e) · <strong>C</strong> (3e) · <strong>G</strong> (4e)</div>
+      </div>
+      <div class="control-group">
+        <div>
+          <label class="small" for="tuningSelect">Stemming</label>
+          <select id="tuningSelect">
+            <option value="highG" selected>Standaard High-G (G4 C4 E4 A4)</option>
+            <option value="lowG">Low-G (G3 C4 E4 A4)</option>
+            <option value="halfDown">Halve toon omlaag (F#4 B3 D#4 G#4)</option>
+            <option value="baritone">Bariton (D3 G3 B3 E4)</option>
+          </select>
         </div>
+      </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 flex flex-col gap-6">
+    <div class="mode-switch" role="tablist">
+      <button id="tabReverse" class="mode-btn active" type="button">1. Vingers → Akkoord</button>
+      <button id="tabForward" class="mode-btn" type="button">2. Akkoord → Vingers</button>
+    </div>
 
-        <!-- Live Resultaat Kaart -->
-        <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
-            <div class="absolute -top-24 -right-24 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+    <!-- Gedeelde hals -->
+    <div class="card">
+      <div class="toolbar">
+        <div class="control-group">
+          <button id="playBtn" class="green" type="button">▶ Speel akkoord</button>
+          <button id="clearBtn" type="button">Wis / Reset</button>
+        </div>
+        <div id="modeHint" class="hint">Tik op een fret om een vinger te plaatsen, tik nogmaals om te verwijderen, of tik links op <strong>O/X</strong> om te dempen.</div>
+      </div>
 
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 relative z-10">
-                <!-- Hoofdakkoord -->
-                <div class="flex-1">
-                    <div class="flex flex-wrap items-center gap-2 mb-1">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Herkend akkoord</span>
-                        <span id="bassBadge" class="hidden text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">Inversie / Slash</span>
-                    </div>
+      <div class="fretboard-wrap">
+        <div id="fretboard" class="fretboard"></div>
+      </div>
 
-                    <div id="primaryChordName" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white min-h-[3.5rem] flex items-center">
-                        <span class="text-zinc-600 text-2xl sm:text-3xl font-semibold">Tik op de frets...</span>
-                    </div>
-                    <p id="primaryChordSubtitle" class="text-sm text-zinc-400 mt-1">
-                        Selecteer minimaal 2 verschillende noten op de hals.
-                    </p>
-                </div>
+      <div id="reversePresets" class="presets">
+        <span class="hint" style="margin: 4px 4px 0 0;">Snelle voorbeelden:</span>
+        <button class="preset-chip" data-preset="0,0,0,3" type="button">C</button>
+        <button class="preset-chip" data-preset="2,3,2,0" type="button">G</button>
+        <button class="preset-chip" data-preset="0,0,0,2" type="button">Am</button>
+        <button class="preset-chip" data-preset="0,1,0,2" type="button">F</button>
+        <button class="preset-chip" data-preset="4,4,4,2" type="button">B7sus2</button>
+        <button class="preset-chip" data-preset="2,3,2,3" type="button">G7</button>
+        <button class="preset-chip" data-preset="2,4,3,2" type="button">Cmaj7</button>
+        <button class="preset-chip" data-preset="1,2,1,2" type="button">Bb13</button>
+      </div>
+    </div>
 
-                <!-- Audio Knop -->
-                <div class="flex items-stretch sm:items-center gap-3">
-                    <button id="playChordBtn" disabled class="no-select w-full sm:w-auto flex items-center justify-center gap-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 disabled:from-zinc-800 disabled:to-zinc-800 disabled:text-zinc-500 disabled:border disabled:border-zinc-700 text-zinc-950 font-bold text-base px-6 py-3.5 rounded-xl shadow-lg shadow-amber-500/20 disabled:shadow-none active:scale-95 transition-all cursor-pointer disabled:cursor-not-allowed">
-                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M8 5v14l11-7z"></path>
-                        </svg>
-                        <span>Speel akkoord</span>
-                    </button>
-                </div>
-            </div>
+    <!-- MODUS 1: VINGERS -> AKKOORD -->
+    <section id="reversePanel" class="card">
+      <div class="result-header">
+        <div>
+          <div class="hint" style="margin:0 0 2px;">Herkend akkoord</div>
+          <h2 id="detectedChordName" class="chord-title">C</h2>
+        </div>
+        <div id="altChordNames" class="alt-chords"></div>
+      </div>
 
-            <!-- Noten & Alternatieven -->
-            <div class="mt-6 pt-5 border-t border-zinc-800/80 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <span class="text-xs font-medium text-zinc-500 uppercase tracking-wider block mb-2">Gespeelde noten & intervallen</span>
-                    <div id="notesList" class="flex flex-wrap gap-2 min-h-[2.25rem] items-center">
-                        <span class="text-sm text-zinc-600 italic">Nog geen noten geselecteerd</span>
-                    </div>
-                </div>
+      <div id="reverseDetails" class="chips-row"></div>
+      <div id="nearMatches" class="near-matches hidden"></div>
+    </section>
 
-                <div>
-                    <span class="text-xs font-medium text-zinc-500 uppercase tracking-wider block mb-2">Alternatieve benamingen</span>
-                    <div id="altChordsList" class="flex flex-wrap gap-2 min-h-[2.25rem] items-center">
-                        <span class="text-sm text-zinc-600 italic">Geen alternatieven</span>
-                    </div>
-                </div>
-            </div>
-        </section>
+    <!-- MODUS 2: AKKOORD -> VINGERS -->
+    <section id="forwardPanel" class="card hidden">
+      <div class="lookup-grid">
+        <div>
+          <label class="small" for="rootSelect">Grondtoon</label>
+          <select id="rootSelect"></select>
+        </div>
+        <div>
+          <label class="small" for="qualitySelect">Akkoordtype / Kwaliteit</label>
+          <select id="qualitySelect"></select>
+        </div>
+        <div>
+          <label class="small" for="bassSelect">Bastoon / Slash (optioneel)</label>
+          <select id="bassSelect"></select>
+        </div>
+        <div>
+          <label class="small" for="chordSearchInput">Of typ een akkoordnaam</label>
+          <input id="chordSearchInput" type="text" placeholder="Bijv. B7sus2, F#m7b5, C/G, Db13..." />
+        </div>
+      </div>
 
-        <!-- Interactieve Ukelele-hals -->
-        <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-6 shadow-xl">
-            <div class="flex items-center justify-between mb-4 gap-2">
-                <div>
-                    <h2 class="text-base font-semibold text-white">Ukelele-hals (4 snaren, 12 frets)</h2>
-                    <p class="text-xs text-zinc-400">Tik op het snaarlabel links om te wisselen tussen <span class="text-emerald-400 font-semibold">Open (O)</span> en <span class="text-rose-400 font-semibold">Gedempt (X)</span>.</p>
-                </div>
-                <span class="sm:hidden shrink-0 text-[11px] font-medium text-zinc-400 bg-zinc-800 px-2.5 py-1 rounded-full flex items-center gap-1">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-                    Veeg opzij
-                </span>
-            </div>
+      <div class="presets" id="forwardQuickPicks">
+        <button class="preset-chip" data-pick="B|7sus2|" type="button">B7sus2</button>
+        <button class="preset-chip" data-pick="C|maj7|" type="button">Cmaj7</button>
+        <button class="preset-chip" data-pick="D|m9|" type="button">Dm9</button>
+        <button class="preset-chip" data-pick="G|7#9|" type="button">G7#9</button>
+        <button class="preset-chip" data-pick="F#|m7b5|" type="button">F#m7b5</button>
+        <button class="preset-chip" data-pick="E|dim7|" type="button">Edim7</button>
+        <button class="preset-chip" data-pick="A|13|" type="button">A13</button>
+        <button class="preset-chip" data-pick="C|maj|G" type="button">C/G</button>
+      </div>
 
-            <!-- Hals met vaste snaarlabels links en horizontale scroll rechts -->
-            <div class="relative flex border border-zinc-800 rounded-xl overflow-hidden bg-zinc-950/90 shadow-inner no-select">
-                <!-- Vaste linker kolom (Snaarlabels / Open-Mute toggles) -->
-                <div id="nutColumn" class="w-16 sm:w-20 shrink-0 z-20 bg-zinc-900 border-r-4 border-r-zinc-300/80 shadow-md">
-                    <!-- Dynamisch gevuld -->
-                </div>
+      <hr style="border:0; border-top:1px solid var(--border); margin:14px 0;" />
 
-                <!-- Scrollbare frets 1 t/m 12 -->
-                <div class="fretboard-scroll overflow-x-auto flex-1">
-                    <div id="fretsGrid" class="min-w-[760px]">
-                        <!-- Dynamisch gevuld -->
-                    </div>
-                </div>
-            </div>
+      <div class="voicing-bar">
+        <div>
+          <strong id="targetChordHeading" style="font-size:1.15rem;">C</strong>
+          <span id="targetChordFormula" class="hint" style="margin-left:8px;"></span>
+        </div>
+        <div class="control-group">
+          <button id="prevVoicingBtn" type="button">← Vorige greep</button>
+          <span id="voicingCounter" class="hint" style="margin:0 4px;">0 / 0</span>
+          <button id="nextVoicingBtn" type="button">Volgende greep →</button>
+        </div>
+      </div>
 
-            <!-- Legenda & Snelle Voorbeelden -->
-            <div class="mt-4 pt-4 border-t border-zinc-800/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs text-zinc-400">
-                <div class="flex flex-wrap items-center gap-4">
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 rounded-full bg-amber-500 inline-block shadow-sm"></span>
-                        <span>Grondtoon (R)</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 inline-block shadow-sm"></span>
-                        <span>Overige noot</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 rounded-full border-2 border-emerald-400 inline-block"></span>
-                        <span>Open (O)</span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-rose-400 font-bold text-sm leading-none">✕</span>
-                        <span>Gedempt (X)</span>
-                    </div>
-                </div>
+      <div id="voicingGrid" class="voicing-grid"></div>
+    </section>
+  </div>
 
-                <!-- Snelle voorbeelden -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-zinc-500">Voorbeelden:</span>
-                    <button data-preset="C" class="preset-btn no-select px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 font-semibold transition-all cursor-pointer">C</button>
-                    <button data-preset="G" class="preset-btn no-select px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 font-semibold transition-all cursor-pointer">G</button>
-                    <button data-preset="Am" class="preset-btn no-select px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 font-semibold transition-all cursor-pointer">Am</button>
-                    <button data-preset="F" class="preset-btn no-select px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 font-semibold transition-all cursor-pointer">F</button>
-                    <button data-preset="G7" class="preset-btn no-select px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 font-semibold transition-all cursor-pointer">G7</button>
-                    <button data-preset="Cadd9" class="preset-btn no-select px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 font-semibold transition-all cursor-pointer">Cadd9</button>
-                </div>
-            </div>
-        </section>
+  <script>
+    // =========================================================================
+    // MUZIEKTHEORIE & DATA
+    // =========================================================================
+    const NOTE_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const NOTE_NAMES_FLAT  = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 
-    </main>
+    // Van boven (index 0 = 1e snaar / A) naar beneden (index 3 = 4e snaar / G)
+    // MIDI-waarden zodat geluid en toonhoogte kloppen
+    const TUNINGS = {
+      highG: {
+        name: "High-G (G4 C4 E4 A4)",
+        strings: [
+          { label: "A", midi: 69 }, // A4
+          { label: "E", midi: 64 }, // E4
+          { label: "C", midi: 60 }, // C4
+          { label: "G", midi: 67 }  // G4
+        ]
+      },
+      lowG: {
+        name: "Low-G (G3 C4 E4 A4)",
+        strings: [
+          { label: "A", midi: 69 }, // A4
+          { label: "E", midi: 64 }, // E4
+          { label: "C", midi: 60 }, // C4
+          { label: "G", midi: 55 }  // G3
+        ]
+      },
+      halfDown: {
+        name: "Halve toon omlaag (F#4 B3 D#4 G#4)",
+        strings: [
+          { label: "G#", midi: 68 },
+          { label: "D#", midi: 63 },
+          { label: "B",  midi: 59 },
+          { label: "F#", midi: 66 }
+        ]
+      },
+      baritone: {
+        name: "Bariton (D3 G3 B3 E4)",
+        strings: [
+          { label: "E", midi: 64 },
+          { label: "B", midi: 59 },
+          { label: "G", midi: 55 },
+          { label: "D", midi: 50 }
+        ]
+      }
+    };
 
-    <!-- Footer -->
-    <footer class="max-w-6xl w-full mx-auto px-4 py-6 text-center text-xs text-zinc-500">
-        Ukelele Akkoord Herkenner (GCEA) &bull; Geoptimaliseerd voor Android &amp; iOS
-    </footer>
+    // Uitgebreide bibliotheek met akkoordformules (semitone intervallen vanaf root = 0)
+    // Prioriteit (lagere = vaker gebruikt / meer voor de hand liggend)
+    const CHORD_TYPES = [
+      // Triads & basis
+      { suffix: "",        label: "Majeur",             intervals: [0, 4, 7],             priority: 1 },
+      { suffix: "m",       label: "Mineur",             intervals: [0, 3, 7],             priority: 1 },
+      { suffix: "5",       label: "Powerchord (5)",     intervals: [0, 7],                priority: 2 },
+      { suffix: "sus2",    label: "Sus2",               intervals: [0, 2, 7],             priority: 2 },
+      { suffix: "sus4",    label: "Sus4",               intervals: [0, 5, 7],             priority: 2 },
+      { suffix: "dim",     label: "Verminderd (dim)",   intervals: [0, 3, 6],             priority: 2 },
+      { suffix: "aug",     label: "Overmatig (aug)",    intervals: [0, 4, 8],             priority: 2 },
 
-    <script>
-        /**
-         * Muziektheorie Constanten & Data (Ukelele - 4 snaren)
-         */
-        const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-        const NUM_FRETS = 12;
-        const FRET_MARKERS = [3, 5, 7, 10, 12]; // Typische ukelele fretmarkeringen
+      // Zevende-akkoorden (7ths)
+      { suffix: "7",       label: "Dominant 7",         intervals: [0, 4, 7, 10],         priority: 1 },
+      { suffix: "maj7",    label: "Majeur 7",           intervals: [0, 4, 7, 11],         priority: 1 },
+      { suffix: "m7",      label: "Mineur 7",           intervals: [0, 3, 7, 10],         priority: 1 },
+      { suffix: "m7b5",    label: "Halfverminderd",     intervals: [0, 3, 6, 10],         priority: 2 },
+      { suffix: "dim7",    label: "Volledig verminderd",intervals: [0, 3, 6, 9],          priority: 2 },
+      { suffix: "m(maj7)", label: "Mineur Majeur 7",    intervals: [0, 3, 7, 11],         priority: 3 },
+      { suffix: "7sus4",   label: "7sus4",              intervals: [0, 5, 7, 10],         priority: 2 },
+      { suffix: "7sus2",   label: "7sus2",              intervals: [0, 2, 7, 10],         priority: 2 },
+      { suffix: "maj7#5",  label: "Majeur 7 (#5)",      intervals: [0, 4, 8, 11],         priority: 3 },
+      { suffix: "maj7b5",  label: "Majeur 7 (b5)",      intervals: [0, 4, 6, 11],         priority: 4 },
+      { suffix: "7b5",     label: "7 (b5)",             intervals: [0, 4, 6, 10],         priority: 3 },
+      { suffix: "7#5",     label: "7 (#5) / Aug7",      intervals: [0, 4, 8, 10],         priority: 3 },
 
-        // Stemmingen als MIDI-nootnummers in standaard tab-volgorde (boven naar beneden):
-        // index 0 = 1e snaar (A), index 1 = 2e snaar (E), index 2 = 3e snaar (C), index 3 = 4e snaar (G)
-        const TUNINGS = {
-            highG: {
-                label: 'High-G',
-                midi: [69, 64, 60, 67], // A4, E4, C4, G4
-                stringLabels: ['A', 'E', 'C', 'G'],
-                isLowG: false
-            },
-            lowG: {
-                label: 'Low-G',
-                midi: [69, 64, 60, 55], // A4, E4, C4, G3
-                stringLabels: ['A', 'E', 'C', 'G'],
-                isLowG: true
-            },
-            halfStepDown: {
-                label: 'Halve toon lager',
-                midi: [68, 63, 59, 66], // G#4, D#4, B3, F#4
-                stringLabels: ['G#', 'D#', 'B', 'F#'],
-                isLowG: false
-            },
-            baritone: {
-                label: 'Bariton',
-                midi: [64, 59, 55, 50], // E4, B3, G3, D3
-                stringLabels: ['E', 'B', 'G', 'D'],
-                isLowG: true
-            }
-        };
+      // Zesde-akkoorden (6ths)
+      { suffix: "6",       label: "Majeur 6",           intervals: [0, 4, 7, 9],          priority: 2 },
+      { suffix: "m6",      label: "Mineur 6",           intervals: [0, 3, 7, 9],          priority: 2 },
+      { suffix: "6/9",     label: "6/9",                intervals: [0, 4, 7, 9, 2],       priority: 3 },
+      { suffix: "m6/9",    label: "Mineur 6/9",         intervals: [0, 3, 7, 9, 2],       priority: 4 },
 
-        // Intervalnamen (R voor grondtoon / Root)
-        const INTERVAL_NAMES = {
-            0: 'R',
-            1: 'b2',
-            2: '2',
-            3: 'b3',
-            4: '3',
-            5: '4',
-            6: 'b5',
-            7: '5',
-            8: '#5',
-            9: '6',
-            10: 'b7',
-            11: '7'
-        };
+      // Add & 9th akkoorden
+      { suffix: "add9",    label: "Add9",               intervals: [0, 4, 7, 2],          priority: 2 },
+      { suffix: "madd9",   label: "Mineur Add9",        intervals: [0, 3, 7, 2],          priority: 3 },
+      { suffix: "add11",   label: "Add11",              intervals: [0, 4, 7, 5],          priority: 3 },
+      { suffix: "madd11",  label: "Mineur Add11",       intervals: [0, 3, 7, 5],          priority: 4 },
+      { suffix: "9",       label: "Dominant 9",         intervals: [0, 4, 7, 10, 2],      priority: 2 },
+      { suffix: "maj9",    label: "Majeur 9",           intervals: [0, 4, 7, 11, 2],      priority: 2 },
+      { suffix: "m9",      label: "Mineur 9",           intervals: [0, 3, 7, 10, 2],      priority: 2 },
+      { suffix: "9sus4",   label: "9sus4",              intervals: [0, 5, 7, 10, 2],      priority: 3 },
+      { suffix: "7b9",     label: "7 (b9)",             intervals: [0, 4, 7, 10, 1],      priority: 3 },
+      { suffix: "7#9",     label: "7 (#9) Hendrix",     intervals: [0, 4, 7, 10, 3],      priority: 3 },
+      { suffix: "7b9b5",   label: "7 (b9 b5)",          intervals: [0, 4, 6, 10, 1],      priority: 4 },
+      { suffix: "7#9b5",   label: "7 (#9 b5)",          intervals: [0, 4, 6, 10, 3],      priority: 4 },
+      { suffix: "7b9#5",   label: "7 (b9 #5)",          intervals: [0, 4, 8, 10, 1],      priority: 4 },
+      { suffix: "7#9#5",   label: "7 (#9 #5)",          intervals: [0, 4, 8, 10, 3],      priority: 4 },
+      { suffix: "m9b5",    label: "Mineur 9 (b5)",      intervals: [0, 3, 6, 10, 2],      priority: 4 },
+      { suffix: "maj9#11", label: "Majeur 9 (#11)",     intervals: [0, 4, 7, 11, 2, 6],   priority: 4 },
 
-        // Akkoord-templates voor reverse chord detectie
-        const CHORD_FORMULAS = [
-            // Drieklanken (Triads)
-            { name: '', label: 'Majeur', intervals: [0, 4, 7], priority: 1 },
-            { name: 'm', label: 'Mineur', intervals: [0, 3, 7], priority: 1 },
-            { name: '5', label: 'Powerchord', intervals: [0, 7], priority: 2 },
-            { name: 'dim', label: 'Verminderd', intervals: [0, 3, 6], priority: 3 },
-            { name: 'aug', label: 'Overmatig', intervals: [0, 4, 8], priority: 3 },
-            { name: 'sus4', label: 'Suspended 4', intervals: [0, 5, 7], priority: 2 },
-            { name: 'sus2', label: 'Suspended 2', intervals: [0, 2, 7], priority: 2 },
+      // 11th & 13th akkoorden
+      { suffix: "11",      label: "Dominant 11",        intervals: [0, 4, 7, 10, 2, 5],   priority: 3 },
+      { suffix: "maj11",   label: "Majeur 11",          intervals: [0, 4, 7, 11, 2, 5],   priority: 4 },
+      { suffix: "m11",     label: "Mineur 11",          intervals: [0, 3, 7, 10, 2, 5],   priority: 3 },
+      { suffix: "13",      label: "Dominant 13",        intervals: [0, 4, 7, 10, 2, 9],   priority: 2 },
+      { suffix: "maj13",   label: "Majeur 13",          intervals: [0, 4, 7, 11, 2, 9],   priority: 3 },
+      { suffix: "m13",     label: "Mineur 13",          intervals: [0, 3, 7, 10, 2, 9],   priority: 3 },
+      { suffix: "13sus4",  label: "13sus4",             intervals: [0, 5, 7, 10, 2, 9],   priority: 4 },
+      { suffix: "7alt",    label: "7 Altered (alt)",    intervals: [0, 4, 10, 1, 3, 6, 8],priority: 3 },
 
-            // Vierklanken (Sevenths & Sixths)
-            { name: '7', label: 'Dominant 7', intervals: [0, 4, 7, 10], priority: 2 },
-            { name: 'maj7', label: 'Majeur 7', intervals: [0, 4, 7, 11], priority: 2 },
-            { name: 'm7', label: 'Mineur 7', intervals: [0, 3, 7, 10], priority: 2 },
-            { name: 'm(maj7)', label: 'Mineur majeur 7', intervals: [0, 3, 7, 11], priority: 4 },
-            { name: '6', label: 'Majeur 6', intervals: [0, 4, 7, 9], priority: 3 },
-            { name: 'm6', label: 'Mineur 6', intervals: [0, 3, 7, 9], priority: 3 },
-            { name: 'dim7', label: 'Verminderd 7', intervals: [0, 3, 6, 9], priority: 4 },
-            { name: 'm7b5', label: 'Half-verminderd', intervals: [0, 3, 6, 10], priority: 4 },
-            { name: '7sus4', label: '7 suspended 4', intervals: [0, 5, 7, 10], priority: 3 },
-            { name: '7#5', label: 'Augmented 7', intervals: [0, 4, 8, 10], priority: 5 },
-            { name: '7b5', label: '7 flat 5', intervals: [0, 4, 6, 10], priority: 5 },
+      // Extra klankkleuren / quartal / clusters
+      { suffix: "sus2sus4",label: "Sus2/Sus4",          intervals: [0, 2, 5, 7],          priority: 4 },
+      { suffix: "7sus2sus4",label:"7sus2sus4",          intervals: [0, 2, 5, 7, 10],      priority: 4 },
+      { suffix: "add#11",  label: "Add #11 (Lydisch)",  intervals: [0, 4, 7, 6],          priority: 4 },
+      { suffix: "m7add11", label: "Mineur 7 add11",     intervals: [0, 3, 7, 10, 5],      priority: 4 },
+      { suffix: "maj7#11", label: "Majeur 7 (#11)",     intervals: [0, 4, 7, 11, 6],      priority: 3 }
+    ];
 
-            // Toegevoegde noten & extensies
-            { name: 'add9', label: 'Add 9', intervals: [0, 2, 4, 7], priority: 3 },
-            { name: 'm(add9)', label: 'Mineur add 9', intervals: [0, 2, 3, 7], priority: 3 },
-            { name: 'add11', label: 'Add 11', intervals: [0, 4, 5, 7], priority: 5 },
+    const INTERVAL_LABELS = {
+      0: "1 (R)",
+      1: "b2 / b9",
+      2: "2 / 9",
+      3: "b3 / #9",
+      4: "3",
+      5: "4 / 11",
+      6: "b5 / #11",
+      7: "5",
+      8: "#5 / b13",
+      9: "6 / 13",
+      10: "b7",
+      11: "maj7"
+    };
 
-            // Onvolledige voicings (veelvoorkomend op 4-snarige ukelele)
-            { name: '7', label: 'Dominant 7 (zonder 5)', intervals: [0, 4, 10], priority: 5 },
-            { name: 'maj7', label: 'Majeur 7 (zonder 5)', intervals: [0, 4, 11], priority: 5 },
-            { name: 'm7', label: 'Mineur 7 (zonder 5)', intervals: [0, 3, 10], priority: 5 },
-        ];
+    // =========================================================================
+    // TOONHOOGTE & PARSER FUNCTIES
+    // =========================================================================
+    function noteName(pc, preferFlats = false) {
+      const m = ((pc % 12) + 12) % 12;
+      return preferFlats ? NOTE_NAMES_FLAT[m] : NOTE_NAMES_SHARP[m];
+    }
 
-        // Snelle ukelele voorbeelden [A, E, C, G]
-        const PRESETS = {
-            'C':     [3, 0, 0, 0],
-            'G':     [2, 3, 2, 0],
-            'Am':    [0, 0, 0, 2],
-            'F':     [0, 1, 0, 2],
-            'G7':    [2, 1, 2, 0],
-            'Cadd9': [3, 0, 2, 0]
-        };
+    function parseNoteName(str) {
+      if (!str) return null;
+      const cleaned = str.trim();
+      const match = cleaned.match(/^([A-Ga-g])\s*(#|b|♯|♭)?$/);
+      if (!match) return null;
+      const baseMap = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      let pc = baseMap[match[1].toUpperCase()];
+      const acc = match[2] || "";
+      if (acc === "#" || acc === "♯") pc = (pc + 1) % 12;
+      if (acc === "b" || acc === "♭") pc = (pc + 11) % 12;
+      return { pc, preferFlats: acc === "b" || acc === "♭" };
+    }
 
-        /**
-         * Applicatie State
-         */
-        let currentTuningKey = 'highG';
-        // Array van 4 snaren: index 0 = A, index 1 = E, index 2 = C, index 3 = G
-        // Waarde: -1 (gedempt X), 0 (open O), 1..12 (fret)
-        let stringFrets = [3, 0, 0, 0]; // Start met een C-akkoord (0-0-0-3)
-        let currentDetectedRoot = null;
-        let audioCtx = null;
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      mode: "reverse", // "reverse" | "forward"
+      tuningKey: "highG",
+      // Per snaar (0..3): null = open (0), -1 = muted (X), 1..12 = fret
+      frets: [0, 0, 0, 3], // Start met C
+      forwardRoot: 0,
+      forwardSuffix: "",
+      forwardBass: null, // null of 0..11
+      voicings: [],
+      voicingIndex: 0
+    };
 
-        /**
-         * DOM Elementen
-         */
-        const nutColumnEl = document.getElementById('nutColumn');
-        const fretsGridEl = document.getElementById('fretsGrid');
-        const tuningSelectEl = document.getElementById('tuningSelect');
-        const resetBtnEl = document.getElementById('resetBtn');
-        const playChordBtnEl = document.getElementById('playChordBtn');
-        const primaryChordNameEl = document.getElementById('primaryChordName');
-        const primaryChordSubtitleEl = document.getElementById('primaryChordSubtitle');
-        const bassBadgeEl = document.getElementById('bassBadge');
-        const notesListEl = document.getElementById('notesList');
-        const altChordsListEl = document.getElementById('altChordsList');
+    // =========================================================================
+    // AUDIO (Web Audio API Ukelele Synthesizer)
+    // =========================================================================
+    let audioCtx = null;
 
-        /**
-         * Initialisatie
-         */
-        function init() {
-            tuningSelectEl.addEventListener('change', (e) => {
-                currentTuningKey = e.target.value;
-                updateUI();
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function playFrets(fretArray) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const tuning = TUNINGS[state.tuningKey];
+      const now = ctx.currentTime;
+
+      // Strumming van 4e snaar (G, index 3) naar 1e snaar (A, index 0)
+      const strumOrder = [3, 2, 1, 0];
+      let step = 0;
+
+      strumOrder.forEach((sIdx) => {
+        const f = fretArray[sIdx];
+        if (f === -1) return; // gedempt
+        const fretOffset = f === null ? 0 : f;
+        const midi = tuning.strings[sIdx].midi + fretOffset;
+        const freq = midiToFreq(midi);
+        const startTime = now + step * 0.045;
+        step++;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+
+        osc1.type = "triangle";
+        osc1.frequency.setValueAtTime(freq, startTime);
+
+        osc2.type = "sine";
+        osc2.frequency.setValueAtTime(freq * 2, startTime);
+
+        const osc2Gain = ctx.createGain();
+        osc2Gain.gain.setValueAtTime(0.18, startTime);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(freq * 6, startTime);
+        filter.frequency.exponentialRampToValueAtTime(freq * 1.5, startTime + 1.1);
+
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.22, startTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 1.35);
+
+        osc1.connect(filter);
+        osc2.connect(osc2Gain);
+        osc2Gain.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(startTime);
+        osc2.start(startTime);
+        osc1.stop(startTime + 1.4);
+        osc2.stop(startTime + 1.4);
+      });
+    }
+
+    // =========================================================================
+    // AKKOORDHERKENNING (VINGERS -> AKKOORD)
+    // =========================================================================
+    function getActiveNotes(fretArray) {
+      const tuning = TUNINGS[state.tuningKey];
+      const notes = [];
+      for (let s = 0; s < 4; s++) {
+        const f = fretArray[s];
+        if (f === -1) continue;
+        const offset = f === null ? 0 : f;
+        const midi = tuning.strings[s].midi + offset;
+        const pc = ((midi % 12) + 12) % 12;
+        notes.push({ stringIndex: s, fret: offset, midi, pc });
+      }
+      return notes;
+    }
+
+    function recognizeChord(fretArray) {
+      const notes = getActiveNotes(fretArray);
+      if (notes.length === 0) {
+        return { primary: null, alternatives: [], near: [], notes: [] };
+      }
+
+      const uniquePcs = Array.from(new Set(notes.map(n => n.pc)));
+      // Laagste klinkende toon (laagste MIDI-noot) als mogelijke bastoon
+      const lowestNote = notes.reduce((min, n) => (n.midi < min.midi ? n : min), notes[0]);
+      const bassPc = lowestNote.pc;
+
+      const exactMatches = [];
+      const nearMatches = [];
+
+      for (let root = 0; root < 12; root++) {
+        const rootIntervals = new Set(uniquePcs.map(pc => (pc - root + 12) % 12));
+
+        for (const ct of CHORD_TYPES) {
+          const reqSet = new Set(ct.intervals.map(i => ((i % 12) + 12) % 12));
+
+          // Exacte match: alle gevraagde tonen aanwezig en geen vreemde pitch classes
+          const missing = [...reqSet].filter(i => !rootIntervals.has(i));
+          const extra = [...rootIntervals].filter(i => !reqSet.has(i));
+
+          if (missing.length === 0 && extra.length === 0) {
+            const isSlash = root !== bassPc;
+            const name = noteName(root) + ct.suffix + (isSlash ? `/${noteName(bassPc)}` : "");
+            exactMatches.push({
+              root,
+              suffix: ct.suffix,
+              label: ct.label,
+              bassPc,
+              isSlash,
+              name,
+              score: ct.priority + (isSlash ? 1.5 : 0)
             });
-
-            resetBtnEl.addEventListener('click', () => {
-                stringFrets = [0, 0, 0, 0]; // Zet alles terug op open snaren
-                updateUI();
+          } else if (missing.length <= 1 && extra.length <= 1 && reqSet.size >= 3) {
+            const isSlash = root !== bassPc;
+            const name = noteName(root) + ct.suffix + (isSlash ? `/${noteName(bassPc)}` : "");
+            nearMatches.push({
+              name,
+              label: ct.label,
+              diff: missing.length + extra.length
             });
+          }
+        }
+      }
 
-            playChordBtnEl.addEventListener('click', () => {
-                strumChord();
-            });
+      exactMatches.sort((a, b) => a.score - b.score || a.name.length - b.name.length);
+      nearMatches.sort((a, b) => a.diff - b.diff);
 
-            document.querySelectorAll('.preset-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const preset = PRESETS[btn.dataset.preset];
-                    if (preset) {
-                        stringFrets = [...preset];
-                        updateUI();
-                    }
-                });
-            });
+      return {
+        primary: exactMatches[0] || null,
+        alternatives: exactMatches.slice(1, 5),
+        near: nearMatches.slice(0, 4),
+        notes,
+        bassPc
+      };
+    }
 
-            updateUI();
+    // =========================================================================
+    // VOICING GENERATOR (AKKOORD -> VINGERS)
+    // =========================================================================
+    function generateVoicings(rootPc, suffix, bassPc = null) {
+      const ct = CHORD_TYPES.find(c => c.suffix === suffix) || CHORD_TYPES[0];
+      const targetPcs = Array.from(new Set(ct.intervals.map(i => ((rootPc + i) % 12 + 12) % 12)));
+      if (bassPc !== null && !targetPcs.includes(bassPc)) {
+        targetPcs.push(bassPc);
+      }
+
+      const tuning = TUNINGS[state.tuningKey];
+      // Voor elke snaar (0..3) mogelijke posities (-1 = mute, 0 = open, 1..12 = fret)
+      const perStringOptions = tuning.strings.map(st => {
+        const opts = [{ fret: -1, pc: null, midi: null }];
+        for (let f = 0; f <= 12; f++) {
+          const midi = st.midi + f;
+          const pc = ((midi % 12) + 12) % 12;
+          if (targetPcs.includes(pc)) {
+            opts.push({ fret: f === 0 ? null : f, rawFret: f, pc, midi });
+          }
+        }
+        return opts;
+      });
+
+      const results = [];
+
+      function dfs(sIdx, current) {
+        if (sIdx === 4) {
+          const active = current.filter(x => x.rawFret !== -1);
+          if (active.length < 2) return;
+
+          const presentPcs = new Set(active.map(x => x.pc));
+          // Alle vereiste akkoordtonen moeten aanwezig zijn
+          for (const req of targetPcs) {
+            if (!presentPcs.has(req)) return;
+          }
+
+          // Als er een specifieke bastoon gevraagd is, moet de laagste klinkende noot die bastoon zijn
+          if (bassPc !== null) {
+            const lowest = active.reduce((min, x) => (x.midi < min.midi ? x : min), active[0]);
+            if (lowest.pc !== bassPc) return;
+          }
+
+          const fretted = active.map(x => x.rawFret).filter(f => f > 0);
+          const minFret = fretted.length ? Math.min(...fretted) : 0;
+          const maxFret = fretted.length ? Math.max(...fretted) : 0;
+          const span = maxFret - minFret;
+
+          // Speelbare handspreiding (max 4 frets verschil)
+          if (span > 4) return;
+
+          // Score voor speelbaarheid (lagere score = prettiger te pakken)
+          let score = 0;
+          if (active.length === 4) score -= 4;
+          else if (active.length === 3) score -= 1;
+          else score += 6;
+
+          score += minFret * 1.6;
+          score += span * 2.5;
+          score += fretted.length * 0.4;
+
+          results.push({
+            frets: current.map(x => x.fret),
+            rawFrets: current.map(x => x.rawFret),
+            minFret,
+            maxFret,
+            span,
+            activeCount: active.length,
+            score
+          });
+          return;
         }
 
-        /**
-         * Ukelele-hals Renderen (vaste snaarkolom links + scrollbare frets rechts)
-         */
-        function renderFretboard() {
-            const tuning = TUNINGS[currentTuningKey];
-            let nutHtml = '';
-            let fretsHtml = '';
+        for (const opt of perStringOptions[sIdx]) {
+          current.push(opt);
+          dfs(sIdx + 1, current);
+          current.pop();
+        }
+      }
 
-            // Kopregel (Fretnummers)
-            nutHtml += `<div class="h-8 flex items-center justify-center border-b border-zinc-800 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">Snaar</div>`;
+      dfs(0, []);
 
-            fretsHtml += `<div class="flex items-center h-8 border-b border-zinc-800 bg-zinc-900/50">`;
-            for (let f = 1; f <= NUM_FRETS; f++) {
-                const isMarker = FRET_MARKERS.includes(f);
-                fretsHtml += `<div class="flex-1 text-center text-xs font-semibold ${isMarker ? 'text-amber-400' : 'text-zinc-500'}">${f}</div>`;
-            }
-            fretsHtml += `</div>`;
+      results.sort((a, b) => a.score - b.score || a.minFret - b.minFret);
 
-            // 4 snaren renderen (0=A bovenaan, 1=E, 2=C, 3=G onderaan)
-            for (let s = 0; s < 4; s++) {
-                const openMidi = tuning.midi[s];
-                const openNoteName = tuning.stringLabels[s];
-                const fretValue = stringFrets[s];
-                const isMuted = fretValue === -1;
-                const isOpen = fretValue === 0;
-                const stringNumber = s + 1; // 1e snaar = A, 4e snaar = G
+      // Dedupliceer identieke grepen en pak maximaal 12 beste grepen
+      const seen = new Set();
+      const unique = [];
+      for (const v of results) {
+        const key = v.rawFrets.join(",");
+        if (!seen.has(key)) {
+          seen.add(key);
+          unique.push(v);
+        }
+        if (unique.length >= 12) break;
+      }
+      return unique;
+    }
 
-                // Linker vaste Nut/Snaar Knop
-                let nutBtnClasses = 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800';
-                let statusIcon = '';
-                if (isMuted) {
-                    nutBtnClasses = 'bg-zinc-900 text-rose-400 hover:bg-zinc-800';
-                    statusIcon = `<span class="text-xs font-bold">✕</span>`;
-                } else if (isOpen) {
-                    const isRoot = currentDetectedRoot !== null && (openMidi % 12) === currentDetectedRoot;
-                    nutBtnClasses = isRoot
-                        ? 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
-                        : 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20';
-                    statusIcon = `<span class="w-2.5 h-2.5 rounded-full border-2 ${isRoot ? 'border-amber-400' : 'border-emerald-400'}"></span>`;
-                } else {
-                    statusIcon = `<span class="text-[11px] font-mono text-zinc-500 font-semibold">${fretValue}</span>`;
-                }
+    function parseChordInput(text) {
+      const raw = text.trim();
+      if (!raw) return null;
 
-                nutHtml += `
-                    <button
-                        onclick="toggleNut(${s})"
-                        title="Tik om te wisselen tussen Open (O) en Gedempt (X)"
-                        class="w-full h-14 border-b border-zinc-800/70 last:border-b-0 flex items-center justify-between px-2.5 sm:px-3 transition-colors cursor-pointer ${nutBtnClasses}">
-                        <div class="flex flex-col items-start leading-tight">
-                            <span class="font-bold text-sm sm:text-base">${openNoteName}</span>
-                            <span class="text-[9px] text-zinc-500 font-medium">${stringNumber}e</span>
-                        </div>
-                        ${statusIcon}
-                    </button>
-                `;
+      let mainPart = raw;
+      let bassPart = null;
+      if (raw.includes("/")) {
+        const parts = raw.split("/");
+        mainPart = parts[0].trim();
+        bassPart = parts[1].trim();
+      }
 
-                // Rechter scrollbare Frets rij
-                const stringThicknessClass = (s === 3 && tuning.isLowG) ? 'string-line-3-low' : `string-line-${s}`;
-                fretsHtml += `<div class="flex items-center h-14 relative border-b border-zinc-800/50 last:border-b-0">`;
+      const rootMatch = mainPart.match(/^([A-Ga-g])([#b♯♭]?)(.*)$/);
+      if (!rootMatch) return null;
 
-                for (let f = 1; f <= NUM_FRETS; f++) {
-                    const isSelected = fretValue === f;
-                    const notePitch = (openMidi + f) % 12;
-                    const noteName = NOTE_NAMES[notePitch];
-                    const isRoot = currentDetectedRoot !== null && notePitch === currentDetectedRoot;
+      const parsedRoot = parseNoteName(rootMatch[1] + (rootMatch[2] || ""));
+      if (!parsedRoot) return null;
 
-                    // Fretmarkeringen (parelmoer stippen op 3, 5, 7, 10 en dubbele stip op 12)
-                    let inlayHtml = '';
-                    if (s === 1 && [3, 5, 7, 10].includes(f)) {
-                        inlayHtml = `<div class="absolute bottom-0 translate-y-1/2 w-3.5 h-3.5 rounded-full bg-zinc-800 border border-zinc-700/60 pointer-events-none z-0"></div>`;
-                    } else if (f === 12 && (s === 0 || s === 2)) {
-                        inlayHtml = `<div class="absolute bottom-0 translate-y-1/2 w-3 h-3 rounded-full bg-zinc-800 border border-zinc-700/60 pointer-events-none z-0"></div>`;
-                    }
+      let rem = (rootMatch[3] || "").trim().toLowerCase();
+      // Normaliseer veelvoorkomende notaties
+      rem = rem.replace(/\s+/g, "");
+      if (rem === "maj" || rem === "M") rem = "";
+      if (rem === "min") rem = "m";
+      if (rem === "min7") rem = "m7";
+      if (rem === "min9") rem = "m9";
+      if (rem === "min11") rem = "m11";
+      if (rem === "min13") rem = "m13";
+      if (rem === "ø" || rem === "ø7" || rem === "m7-5") rem = "m7b5";
+      if (rem === "°" || rem === "o7") rem = "dim7";
+      if (rem === "+") rem = "aug";
+      if (rem === "+7") rem = "7#5";
+      if (rem === "7+9" || rem === "7sharp9") rem = "7#9";
+      if (rem === "7-9" || rem === "7flat9") rem = "7b9";
+      if (rem === "sus") rem = "sus4";
 
-                    // Vinger-stip
-                    let dotHtml = '';
-                    if (isSelected) {
-                        const dotColor = isRoot
-                            ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-zinc-950 shadow-amber-500/40 ring-2 ring-amber-300/40'
-                            : 'bg-gradient-to-br from-emerald-400 to-teal-500 text-zinc-950 shadow-emerald-500/30 ring-2 ring-emerald-300/30';
-                        dotHtml = `
-                            <div class="dot-animate relative z-20 w-9 h-9 rounded-full ${dotColor} font-bold text-xs sm:text-sm flex items-center justify-center shadow-lg">
-                                ${noteName}
-                            </div>
-                        `;
-                    } else {
-                        dotHtml = `
-                            <div class="relative z-20 w-8 h-8 rounded-full opacity-0 hover:opacity-100 bg-zinc-700/60 text-zinc-200 text-[11px] font-medium flex items-center justify-center transition-opacity">
-                                ${noteName}
-                            </div>
-                        `;
-                    }
+      // Zoek beste match in CHORD_TYPES (langste suffix eerst)
+      const sortedTypes = [...CHORD_TYPES].sort((a, b) => b.suffix.length - a.suffix.length);
+      let matchedType = sortedTypes.find(ct => ct.suffix.toLowerCase() === rem);
+      if (!matchedType) {
+        matchedType = sortedTypes.find(ct => ct.suffix.toLowerCase().replace(/[^a-z0-9#b]/g, "") === rem.replace(/[^a-z0-9#b]/g, ""));
+      }
+      if (!matchedType) {
+        matchedType = CHORD_TYPES[0];
+      }
 
-                    fretsHtml += `
-                        <button
-                            onclick="toggleFret(${s}, ${f})"
-                            class="flex-1 h-full relative flex items-center justify-center border-r-2 border-zinc-700/70 hover:bg-zinc-800/40 active:bg-zinc-800/70 transition-colors cursor-pointer">
-                            ${inlayHtml}
-                            <!-- Nylon snaar lijn -->
-                            <div data-string="${s}" class="string-el absolute left-0 right-0 top-1/2 -translate-y-1/2 bg-gradient-to-b from-zinc-200 to-zinc-500 shadow-sm pointer-events-none z-10 ${stringThicknessClass} ${isMuted ? 'opacity-20' : 'opacity-85'}"></div>
-                            ${dotHtml}
-                        </button>
-                    `;
-                }
+      let parsedBass = null;
+      if (bassPart) {
+        const b = parseNoteName(bassPart);
+        if (b) parsedBass = b.pc;
+      }
 
-                fretsHtml += `</div>`;
-            }
+      return {
+        root: parsedRoot.pc,
+        suffix: matchedType.suffix,
+        bass: parsedBass
+      };
+    }
 
-            nutColumnEl.innerHTML = nutHtml;
-            fretsGridEl.innerHTML = fretsHtml;
+    // =========================================================================
+    // RENDEREN VAN HALS & UI
+    // =========================================================================
+    const fretboardEl = document.getElementById("fretboard");
+    const tuningSelect = document.getElementById("tuningSelect");
+    const tabReverse = document.getElementById("tabReverse");
+    const tabForward = document.getElementById("tabForward");
+    const reversePanel = document.getElementById("reversePanel");
+    const forwardPanel = document.getElementById("forwardPanel");
+    const reversePresets = document.getElementById("reversePresets");
+    const modeHint = document.getElementById("modeHint");
+
+    function renderFretboard() {
+      const tuning = TUNINGS[state.tuningKey];
+      const rec = recognizeChord(state.frets);
+      const primaryRoot = rec.primary ? rec.primary.root : null;
+
+      let html = `<div class="fret-numbers">
+        <div>Snaar</div>
+        <div>O / X</div>`;
+
+      const markers = [3, 5, 7, 10, 12];
+      for (let f = 1; f <= 12; f++) {
+        const dot = markers.includes(f) ? `<span class="fret-marker-dot"></span>` : "";
+        html += `<div>${f}${dot}</div>`;
+      }
+      html += `</div>`;
+
+      for (let s = 0; s < 4; s++) {
+        const st = tuning.strings[s];
+        const currentFret = state.frets[s];
+        const isMuted = currentFret === -1;
+        const openMidi = st.midi;
+        const openPc = ((openMidi % 12) + 12) % 12;
+
+        html += `<div class="string-row" data-s="${s}">
+          <div class="string-label">${st.label}<small>${s === 0 ? "1e" : s === 3 ? "4e" : (s + 1) + "e"}</small></div>
+          <div class="mute-cell ${isMuted ? "muted" : ""}" data-action="toggle-mute" data-s="${s}">${isMuted ? "X" : "O"}</div>`;
+
+        for (let f = 1; f <= 12; f++) {
+          const midi = st.midi + f;
+          const pc = ((midi % 12) + 12) % 12;
+          const isSelected = currentFret === f;
+          const isOpenSelected = currentFret === null && f === 1;
+          let pillHtml = "";
+
+          if (isSelected) {
+            const isRoot = primaryRoot !== null && pc === primaryRoot;
+            pillHtml = `<div class="note-pill ${isRoot ? "root-note" : ""}" title="Fret ${f}: ${noteName(pc)}">${noteName(pc)}</div>`;
+          }
+
+          html += `<div class="fret-cell" data-action="toggle-fret" data-s="${s}" data-f="${f}">${pillHtml}</div>`;
         }
 
-        /**
-         * Interactie Handlers
-         */
-        window.toggleFret = function(stringIndex, fret) {
-            if (stringFrets[stringIndex] === fret) {
-                stringFrets[stringIndex] = 0; // Tik opnieuw -> Open (O)
-            } else {
-                stringFrets[stringIndex] = fret;
-                playSingleNote(TUNINGS[currentTuningKey].midi[stringIndex] + fret, 0.9);
-            }
-            updateUI();
-        };
+        // Open noot badge tonen in O/X-cel indien niet gedempt en geen fret gekozen
+        html += `</div>`;
+      }
 
-        window.toggleNut = function(stringIndex) {
-            if (stringFrets[stringIndex] === 0) {
-                stringFrets[stringIndex] = -1; // Open -> Gedempt (X)
-            } else {
-                stringFrets[stringIndex] = 0;  // Gedempt/ingedrukt -> Open (O)
-                playSingleNote(TUNINGS[currentTuningKey].midi[stringIndex], 0.9);
-            }
-            updateUI();
-        };
+      fretboardEl.innerHTML = html;
 
-        /**
-         * Reverse Chord Detection Algoritme
-         */
-        function detectChords() {
-            const tuningMidi = TUNINGS[currentTuningKey].midi;
-            const soundingNotes = [];
-
-            for (let s = 0; s < 4; s++) {
-                if (stringFrets[s] >= 0) {
-                    const midi = tuningMidi[s] + stringFrets[s];
-                    soundingNotes.push({
-                        string: s,
-                        midi: midi,
-                        pitch: midi % 12,
-                        name: NOTE_NAMES[midi % 12]
-                    });
-                }
-            }
-
-            if (soundingNotes.length === 0) {
-                return { soundingNotes, matches: [], uniquePitches: [], bassNote: null };
-            }
-
-            // Laagste klinkende noot (bastoon) - houdt rekening met High-G vs Low-G!
-            const bassNote = soundingNotes.reduce((lowest, n) => n.midi < lowest.midi ? n : lowest, soundingNotes[0]);
-
-            // Unieke toonhoogtes (0-11)
-            const uniquePitches = Array.from(new Set(soundingNotes.map(n => n.pitch)));
-
-            if (uniquePitches.length < 2) {
-                return { soundingNotes, matches: [], uniquePitches, bassNote };
-            }
-
-            const matches = [];
-
-            for (const rootPitch of uniquePitches) {
-                const intervals = uniquePitches
-                    .map(p => (p - rootPitch + 12) % 12)
-                    .sort((a, b) => a - b);
-
-                for (const formula of CHORD_FORMULAS) {
-                    if (formula.intervals.length === intervals.length) {
-                        const isMatch = formula.intervals.every((val, idx) => val === intervals[idx]);
-                        if (isMatch) {
-                            const isSlash = rootPitch !== bassNote.pitch;
-                            const chordName = `${NOTE_NAMES[rootPitch]}${formula.name}${isSlash ? '/' + bassNote.name : ''}`;
-
-                            let score = formula.priority;
-                            if (isSlash) score += 2.0;
-
-                            matches.push({
-                                name: chordName,
-                                rootPitch,
-                                rootName: NOTE_NAMES[rootPitch],
-                                label: formula.label,
-                                isSlash,
-                                bassName: bassNote.name,
-                                intervals,
-                                score
-                            });
-                        }
-                    }
-                }
-            }
-
-            matches.sort((a, b) => a.score - b.score);
-
-            // Verwijder dubbele namen
-            const uniqueMatches = [];
-            const seenNames = new Set();
-            for (const m of matches) {
-                if (!seenNames.has(m.name)) {
-                    seenNames.add(m.name);
-                    uniqueMatches.push(m);
-                }
-            }
-
-            return { soundingNotes, matches: uniqueMatches, uniquePitches, bassNote };
+      // Open noot tekst bijwerken in O/X cel
+      for (let s = 0; s < 4; s++) {
+        const f = state.frets[s];
+        const muteCell = fretboardEl.querySelector(`.mute-cell[data-s="${s}"]`);
+        if (f === null) {
+          const pc = ((tuning.strings[s].midi % 12) + 12) % 12;
+          muteCell.textContent = `O (${noteName(pc)})`;
+          muteCell.style.color = "#79c0ff";
+          muteCell.style.borderColor = "rgba(88, 166, 255, 0.45)";
+          muteCell.style.background = "rgba(88, 166, 255, 0.12)";
+        } else if (f === -1) {
+          muteCell.textContent = "X";
+          muteCell.style = "";
+          muteCell.classList.add("muted");
+        } else {
+          muteCell.textContent = "O";
+          muteCell.style = "";
         }
+      }
 
-        /**
-         * UI Updaten
-         */
-        function updateUI() {
-            const { soundingNotes, matches, uniquePitches, bassNote } = detectChords();
+      renderReverseInfo(rec);
+    }
 
-            playChordBtnEl.disabled = soundingNotes.length === 0;
+    function renderReverseInfo(rec) {
+      const titleEl = document.getElementById("detectedChordName");
+      const altEl = document.getElementById("altChordNames");
+      const detailsEl = document.getElementById("reverseDetails");
+      const nearEl = document.getElementById("nearMatches");
 
-            if (soundingNotes.length === 0) {
-                currentDetectedRoot = null;
-                primaryChordNameEl.innerHTML = `<span class="text-zinc-600 text-2xl sm:text-3xl font-semibold">Alle snaren gedempt</span>`;
-                primaryChordSubtitleEl.textContent = 'Tik op een fret of op een snaarlabel links om een noot te activeren.';
-                bassBadgeEl.classList.add('hidden');
-                notesListEl.innerHTML = `<span class="text-sm text-zinc-600 italic">Nog geen noten geselecteerd</span>`;
-                altChordsListEl.innerHTML = `<span class="text-sm text-zinc-600 italic">Geen alternatieven</span>`;
-            } else if (uniquePitches.length === 1) {
-                currentDetectedRoot = bassNote.pitch;
-                primaryChordNameEl.textContent = bassNote.name;
-                primaryChordSubtitleEl.textContent = 'Losse noot / Unisono — voeg nog een andere noot toe voor een akkoord.';
-                bassBadgeEl.classList.add('hidden');
-                renderNotesList(uniquePitches, currentDetectedRoot, bassNote.pitch);
-                altChordsListEl.innerHTML = `<span class="text-sm text-zinc-600 italic">Geen alternatieven</span>`;
-            } else if (matches.length > 0) {
-                const best = matches[0];
-                currentDetectedRoot = best.rootPitch;
-                primaryChordNameEl.textContent = best.name;
-                primaryChordSubtitleEl.textContent = `${best.rootName} ${best.label}${best.isSlash ? ` met ${best.bassName} als laagste noot` : ''}`;
+      if (!rec.notes || rec.notes.length === 0) {
+        titleEl.textContent = "Alle snaren gedempt (X)";
+        altEl.textContent = "";
+        detailsEl.innerHTML = `<span class="hint">Tik op een fret of op X om weer noten te laten klinken.</span>`;
+        nearEl.classList.add("hidden");
+        return;
+      }
 
-                bassBadgeEl.classList.toggle('hidden', !best.isSlash);
-                renderNotesList(uniquePitches, best.rootPitch, bassNote.pitch);
+      if (rec.primary) {
+        titleEl.textContent = rec.primary.name;
+        altEl.textContent = rec.alternatives.length
+          ? "Ook mogelijk: " + rec.alternatives.map(a => a.name).join(", ")
+          : rec.primary.label;
+      } else {
+        titleEl.textContent = "Onbekend / Custom cluster";
+        altEl.textContent = "";
+      }
 
-                const alts = matches.slice(1, 5);
-                if (alts.length > 0) {
-                    altChordsListEl.innerHTML = alts.map(a => `
-                        <span class="px-3 py-1 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-200 text-sm font-semibold">
-                            ${a.name}
-                        </span>
-                    `).join('');
-                } else {
-                    altChordsListEl.innerHTML = `<span class="text-sm text-zinc-500 italic">Geen andere directe matches</span>`;
-                }
-            } else {
-                currentDetectedRoot = bassNote.pitch;
-                primaryChordNameEl.innerHTML = `<span class="text-zinc-300 text-2xl sm:text-3xl font-bold">Onbekend akkoord</span>`;
-                primaryChordSubtitleEl.textContent = 'Deze combinatie van noten komt niet overeen met een standaard akkoord.';
-                bassBadgeEl.classList.add('hidden');
-                renderNotesList(uniquePitches, bassNote.pitch, bassNote.pitch);
-                altChordsListEl.innerHTML = `<span class="text-sm text-zinc-500 italic">Probeer een noot te verplaatsen</span>`;
-            }
+      const uniqueNotes = Array.from(new Set(rec.notes.map(n => noteName(n.pc))));
+      const rootPc = rec.primary ? rec.primary.root : rec.bassPc;
+      const intervalChips = rec.notes.map(n => {
+        const iv = ((n.pc - rootPc) % 12 + 12) % 12;
+        const ivLabel = INTERVAL_LABELS[iv] || iv;
+        return `<div class="info-chip"><strong>${noteName(n.pc)}</strong> · ${ivLabel} <span style="color:var(--muted)">(${TUNINGS[state.tuningKey].strings[n.stringIndex].label}: ${n.fret === 0 ? "open" : "fr " + n.fret})</span></div>`;
+      });
 
-            renderFretboard();
+      detailsEl.innerHTML = `
+        <div class="info-chip"><strong>Noten:</strong> ${uniqueNotes.join(" – ")}</div>
+        <div class="info-chip"><strong>Bas:</strong> ${noteName(rec.bassPc)}</div>
+        ${intervalChips.join("")}
+      `;
+
+      if (!rec.primary && rec.near.length > 0) {
+        nearEl.classList.remove("hidden");
+        nearEl.innerHTML = `<strong>Dichtstbijzijnde akkoorden:</strong> ${rec.near.map(m => `${m.name} (${m.label})`).join(" · ")}`;
+      } else {
+        nearEl.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // MODUS 2: AKKOORD -> VINGERS UI
+    // =========================================================================
+    const rootSelect = document.getElementById("rootSelect");
+    const qualitySelect = document.getElementById("qualitySelect");
+    const bassSelect = document.getElementById("bassSelect");
+    const chordSearchInput = document.getElementById("chordSearchInput");
+    const voicingGrid = document.getElementById("voicingGrid");
+    const voicingCounter = document.getElementById("voicingCounter");
+    const targetChordHeading = document.getElementById("targetChordHeading");
+    const targetChordFormula = document.getElementById("targetChordFormula");
+
+    function initForwardControls() {
+      rootSelect.innerHTML = NOTE_NAMES_SHARP.map((n, idx) => `<option value="${idx}">${n}</option>`).join("");
+      qualitySelect.innerHTML = CHORD_TYPES.map(ct =>
+        `<option value="${ct.suffix}">${ct.suffix ? ct.suffix + " — " : ""}${ct.label}</option>`
+      ).join("");
+      bassSelect.innerHTML = `<option value="">Geen / Standaard</option>` +
+        NOTE_NAMES_SHARP.map((n, idx) => `<option value="${idx}">/${n}</option>`).join("");
+
+      rootSelect.value = String(state.forwardRoot);
+      qualitySelect.value = state.forwardSuffix;
+      bassSelect.value = state.forwardBass === null ? "" : String(state.forwardBass);
+    }
+
+    function updateForwardVoicings() {
+      const ct = CHORD_TYPES.find(c => c.suffix === state.forwardSuffix) || CHORD_TYPES[0];
+      const slashText = state.forwardBass !== null ? `/${noteName(state.forwardBass)}` : "";
+      const fullName = `${noteName(state.forwardRoot)}${ct.suffix}${slashText}`;
+
+      targetChordHeading.textContent = fullName;
+      const formulaNotes = ct.intervals.map(iv => noteName((state.forwardRoot + iv) % 12));
+      targetChordFormula.textContent = `${ct.label} · Tonen: ${formulaNotes.join(" – ")}`;
+
+      state.voicings = generateVoicings(state.forwardRoot, state.forwardSuffix, state.forwardBass);
+      state.voicingIndex = 0;
+
+      if (state.voicings.length > 0) {
+        applyVoicing(0);
+      } else {
+        state.frets = [-1, -1, -1, -1];
+        renderFretboard();
+      }
+      renderVoicingCards();
+    }
+
+    function applyVoicing(idx) {
+      if (!state.voicings.length) return;
+      state.voicingIndex = ((idx % state.voicings.length) + state.voicings.length) % state.voicings.length;
+      const v = state.voicings[state.voicingIndex];
+      state.frets = [...v.frets];
+      renderFretboard();
+      renderVoicingCards();
+      voicingCounter.textContent = `${state.voicingIndex + 1} / ${state.voicings.length}`;
+    }
+
+    function formatMiniTab(rawFrets) {
+      const labels = TUNINGS[state.tuningKey].strings.map(s => s.label);
+      // Toon van hoogste toon/1e snaar naar 4e snaar
+      return labels.map((lbl, idx) => {
+        const f = rawFrets[idx];
+        const sym = f === -1 ? "X" : String(f);
+        return `${lbl.padEnd(2, " ")} | ${sym}`;
+      }).join("\n");
+    }
+
+    function renderVoicingCards() {
+      voicingCounter.textContent = state.voicings.length
+        ? `${state.voicingIndex + 1} / ${state.voicings.length}`
+        : "0 / 0";
+
+      if (!state.voicings.length) {
+        voicingGrid.innerHTML = `<div class="hint">Geen speelbare 4-snarige greep gevonden binnen 4 frets voor deze combinatie. Probeer een andere stemming of akkoord.</div>`;
+        return;
+      }
+
+      voicingGrid.innerHTML = state.voicings.map((v, idx) => {
+        const active = idx === state.voicingIndex ? "selected" : "";
+        const posLabel = v.maxFret === 0 ? "Open greep" : `Frets ${v.minFret || 1}–${v.maxFret}`;
+        return `
+          <div class="mini-card ${active}" data-vidx="${idx}">
+            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:700;">
+              <span>Greep #${idx + 1}</span>
+              <span style="color:var(--accent)">${posLabel}</span>
+            </div>
+            <div class="mini-tab">${formatMiniTab(v.rawFrets)}</div>
+            <div class="mini-meta">${v.activeCount} snaren · span ${v.span}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    fretboardEl.addEventListener("click", (e) => {
+      const target = e.target.closest("[data-action]");
+      if (!target) return;
+      const s = Number(target.dataset.s);
+      const action = target.dataset.action;
+
+      if (action === "toggle-mute") {
+        // Als gedempt (-1), zet op open (null); anders zet op gedempt (-1)
+        state.frets[s] = state.frets[s] === -1 ? null : -1;
+        renderFretboard();
+      } else if (action === "toggle-fret") {
+        const f = Number(target.dataset.f);
+        if (state.frets[s] === f) {
+          // Zelfde fret nogmaals aantikken -> terug naar open snaar
+          state.frets[s] = null;
+        } else {
+          state.frets[s] = f;
         }
+        renderFretboard();
+      }
+    });
 
-        function renderNotesList(uniquePitches, rootPitch, bassPitch) {
-            const sorted = [...uniquePitches].sort((a, b) => ((a - rootPitch + 12) % 12) - ((b - rootPitch + 12) % 12));
+    tuningSelect.addEventListener("change", (e) => {
+      state.tuningKey = e.target.value;
+      if (state.mode === "forward") {
+        updateForwardVoicings();
+      } else {
+        renderFretboard();
+      }
+    });
 
-            notesListEl.innerHTML = sorted.map(p => {
-                const interval = (p - rootPitch + 12) % 12;
-                const isRoot = p === rootPitch;
-                const isBass = p === bassPitch;
-                const badgeClass = isRoot
-                    ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                    : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300';
+    tabReverse.addEventListener("click", () => {
+      state.mode = "reverse";
+      tabReverse.classList.add("active");
+      tabForward.classList.remove("active");
+      reversePanel.classList.remove("hidden");
+      forwardPanel.classList.add("hidden");
+      reversePresets.classList.remove("hidden");
+      modeHint.innerHTML = `Tik op een fret om een vinger te plaatsen, tik nogmaals om te verwijderen, of tik links op <strong>O/X</strong> om te dempen.`;
+      renderFretboard();
+    });
 
-                return `
-                    <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${badgeClass}">
-                        <span class="font-bold text-sm">${NOTE_NAMES[p]}</span>
-                        <span class="text-[11px] opacity-80 font-mono">(${INTERVAL_NAMES[interval]})</span>
-                        ${isBass && !isRoot ? '<span class="text-[10px] uppercase font-bold text-zinc-400 ml-0.5">bas</span>' : ''}
-                    </div>
-                `;
-            }).join('');
-        }
+    tabForward.addEventListener("click", () => {
+      state.mode = "forward";
+      tabForward.classList.add("active");
+      tabReverse.classList.remove("active");
+      forwardPanel.classList.remove("hidden");
+      reversePanel.classList.add("hidden");
+      reversePresets.classList.add("hidden");
+      modeHint.innerHTML = `Kies of typ een akkoord hieronder — de grepen verschijnen direct op de hals.`;
+      updateForwardVoicings();
+    });
 
-        /**
-         * Web Audio API Synthesizer (Warme, heldere ukelele nylon klank)
-         */
-        function getAudioContext() {
-            if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
-            return audioCtx;
-        }
+    document.getElementById("playBtn").addEventListener("click", () => {
+      playFrets(state.frets);
+    });
 
-        function midiToFreq(midi) {
-            return 440 * Math.pow(2, (midi - 69) / 12);
-        }
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      if (state.mode === "reverse") {
+        state.frets = [null, null, null, null];
+        renderFretboard();
+      } else {
+        updateForwardVoicings();
+      }
+    });
 
-        function playSingleNote(midi, duration = 1.4, startTimeOffset = 0) {
-            try {
-                const ctx = getAudioContext();
-                const now = ctx.currentTime + startTimeOffset;
-                const freq = midiToFreq(midi);
+    reversePresets.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-preset]");
+      if (!btn) return;
+      state.frets = btn.dataset.preset.split(",").map(v => {
+        const n = Number(v);
+        return n === 0 ? null : n;
+      });
+      renderFretboard();
+      playFrets(state.frets);
+    });
 
-                // Ukelele nylon klank: heldere attack, zachtere boventonen
-                const osc1 = ctx.createOscillator();
-                const osc2 = ctx.createOscillator();
-                osc1.type = 'triangle';
-                osc2.type = 'sine';
-                osc1.frequency.setValueAtTime(freq, now);
-                osc2.frequency.setValueAtTime(freq * 2, now); // Subtiele octaaf-boventoon
+    rootSelect.addEventListener("change", () => {
+      state.forwardRoot = Number(rootSelect.value);
+      updateForwardVoicings();
+    });
 
-                const filter = ctx.createBiquadFilter();
-                filter.type = 'lowpass';
-                filter.frequency.setValueAtTime(freq * 5, now);
-                filter.frequency.exponentialRampToValueAtTime(freq * 1.4, now + duration);
+    qualitySelect.addEventListener("change", () => {
+      state.forwardSuffix = qualitySelect.value;
+      updateForwardVoicings();
+    });
 
-                const gainNode = ctx.createGain();
-                gainNode.gain.setValueAtTime(0.001, now);
-                gainNode.gain.linearRampToValueAtTime(0.22, now + 0.012);
-                gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    bassSelect.addEventListener("change", () => {
+      state.forwardBass = bassSelect.value === "" ? null : Number(bassSelect.value);
+      updateForwardVoicings();
+    });
 
-                const osc2Gain = ctx.createGain();
-                osc2Gain.gain.setValueAtTime(0.18, now);
+    chordSearchInput.addEventListener("input", () => {
+      const parsed = parseChordInput(chordSearchInput.value);
+      if (!parsed) return;
+      state.forwardRoot = parsed.root;
+      state.forwardSuffix = parsed.suffix;
+      state.forwardBass = parsed.bass;
+      rootSelect.value = String(state.forwardRoot);
+      qualitySelect.value = state.forwardSuffix;
+      bassSelect.value = state.forwardBass === null ? "" : String(state.forwardBass);
+      updateForwardVoicings();
+    });
 
-                osc1.connect(filter);
-                osc2.connect(osc2Gain);
-                osc2Gain.connect(filter);
-                filter.connect(gainNode);
-                gainNode.connect(ctx.destination);
+    document.getElementById("forwardQuickPicks").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pick]");
+      if (!btn) return;
+      const [rStr, suf, bStr] = btn.dataset.pick.split("|");
+      const parsedRoot = parseNoteName(rStr);
+      if (!parsedRoot) return;
+      state.forwardRoot = parsedRoot.pc;
+      state.forwardSuffix = suf;
+      state.forwardBass = bStr ? parseNoteName(bStr).pc : null;
+      rootSelect.value = String(state.forwardRoot);
+      qualitySelect.value = state.forwardSuffix;
+      bassSelect.value = state.forwardBass === null ? "" : String(state.forwardBass);
+      chordSearchInput.value = `${rStr}${suf}${bStr ? "/" + bStr : ""}`;
+      updateForwardVoicings();
+      playFrets(state.frets);
+    });
 
-                osc1.start(now);
-                osc2.start(now);
-                osc1.stop(now + duration + 0.05);
-                osc2.stop(now + duration + 0.05);
-            } catch (err) {
-                console.warn('Audio afspelen mislukt:', err);
-            }
-        }
+    document.getElementById("prevVoicingBtn").addEventListener("click", () => {
+      applyVoicing(state.voicingIndex - 1);
+    });
 
-        function strumChord() {
-            const tuningMidi = TUNINGS[currentTuningKey].midi;
-            const strumOrder = [3, 2, 1, 0]; // Van bovenste snaar (G) naar onderste snaar (A)
-            let delayIndex = 0;
+    document.getElementById("nextVoicingBtn").addEventListener("click", () => {
+      applyVoicing(state.voicingIndex + 1);
+    });
 
-            strumOrder.forEach(s => {
-                if (stringFrets[s] >= 0) {
-                    const offset = delayIndex * 0.04;
-                    playSingleNote(tuningMidi[s] + stringFrets[s], 1.8, offset);
+    voicingGrid.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-vidx]");
+      if (!card) return;
+      applyVoicing(Number(card.dataset.vidx));
+      playFrets(state.frets);
+    });
 
-                    // Visuele snaartrilling
-                    setTimeout(() => {
-                        document.querySelectorAll(`.string-el[data-string="${s}"]`).forEach(el => {
-                            el.classList.remove('string-vibrating');
-                            void el.offsetWidth; // trigger reflow
-                            el.classList.add('string-vibrating');
-                        });
-                    }, offset * 1000);
-
-                    delayIndex++;
-                }
-            });
-        }
-
-        // Start de app
-        init();
-    </script>
+    // =========================================================================
+    // INITIALISATIE
+    // =========================================================================
+    initForwardControls();
+    renderFretboard();
+  </script>
 </body>
 </html>
